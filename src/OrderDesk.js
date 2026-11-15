@@ -143,6 +143,8 @@ export default function OrderDesk({ api, project, notify, launchDate = '' }) {
 
       <Launch d={d} api={api} project={project} busy={busy} setBusy={setBusy} setMsg={setMsg} act={act} load={load} launchDate={launchDate} runners={runners}/>
 
+      <Asks d={d} busy={busy} act={act}/>
+
       <Coins api={api} project={project}/>
     </div>
   );
@@ -231,6 +233,19 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
   // Until the owner chooses: Mother's and Nardo's (the plan of 10 Nov 2026).
   const ids = (picked ?? d.stores.filter(x => LAUNCH_MATCH.test(x.name)).map(x => x.id)).filter(id => d.stores.some(x => x.id === id));
   const keep = d.stores.filter(x => ids.includes(x.id));
+  // Walk-in (no agreement): ask the line fee, J$0 to J$1,000, all to the runner.
+  const walkIn = x => {
+    if (x.walkIn && !window.confirm(`${x.name}: turn walk-in off? Orders will wait for the store's yes again.`)) return;
+    let fee = 0;
+    if (!x.walkIn) {
+      const v = window.prompt(`${x.name} becomes walk-in: delivery only, runners buy at the counter.\nLine fee added to each delivery, all to the runner (J$0 for none):`, '300');
+      if (v === null) return;
+      fee = Math.round(Number(String(v).replace(/[^0-9.]/g, '')));
+      if (!Number.isFinite(fee) || fee < 0 || fee > 1000) { setMsg({ ok: false, text: 'The line fee is J$0 to J$1,000.' }); return; }
+    }
+    act(`w${x.id}`, { action: 'storeWalkIn', storeId: x.id, walkIn: !x.walkIn, lineFeeJmd: fee },
+      r => r.walkIn ? `${x.name} is walk-in${r.lineFeeJmd ? ` with a J$${r.lineFeeJmd} line fee` : ''}.` : `${x.name} is no longer walk-in.`);
+  };
   const toggle = id => {
     const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
     setPicked(next);
@@ -308,14 +323,49 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
       </div>
 
       <h4>Stores</h4>
-      <p className="rc-small">Tick the stores that open at launch (kept on this Mac). Open and Close change a store right now.</p>
+      <p className="rc-small">Tick the stores that open at launch (kept on this Mac). Open and Close change a store right now. Walk-in is for stores with no agreement (KFC, Burger King, Mother's): orders go straight to runners, who buy at the counter; delivery only; the line fee goes to the runner.</p>
       <ul className="desk-stores">
         {d.stores.map(x => (
           <li key={x.id} className={ids.includes(x.id) ? 'picked' : ''}>
             <label><input type="checkbox" checked={ids.includes(x.id)} onChange={() => toggle(x.id)} aria-label={`Open ${x.name} at launch`}/>
               <i className={`lamp ${x.open ? 'on' : ''}`} aria-hidden="true"/><span className={x.open ? 'good' : ''}>{x.name}</span></label>
-            <em>{x.open ? 'Open' : 'Closed'}{x.tablet ? (x.alerts ? '' : ' · alerts off') : ' · no tablet'}</em>
+            <em>{x.open ? 'Open' : 'Closed'}{x.walkIn ? ` · walk-in${x.lineFeeJmd ? `, line J$${x.lineFeeJmd}` : ''}` : x.tablet ? (x.alerts ? '' : ' · alerts off') : ' · no tablet'}</em>
+            <button className="btn-ghost" disabled={!!busy} onClick={() => walkIn(x)} title="Walk-in: no agreement. Runners buy at the counter, delivery only, optional line fee to the runner.">{x.walkIn ? 'Walk-in ✓' : 'Walk-in'}</button>
             <button className="btn-ghost" disabled={!!busy} onClick={() => act(`s${x.id}`, { action: 'storeOpen', storeId: x.id, open: !x.open }, () => `${x.name} is now ${x.open ? 'closed' : 'open'}.`)}>{x.open ? 'Close' : 'Open'}</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Runner Asks (Runner functions/src/tasks.ts): tasks students pay runners for,
+// coins held until approved. Remove one that breaks the rules (coins back),
+// or settle a reported problem (pay the runner, or refund the student).
+const ASK_WORDS = { open: 'Waiting for a runner', taken: 'Runner on it', done: 'Done, waiting for approval', disputed: 'Problem reported' };
+function Asks({ d, busy, act }) {
+  const list = d.tasks || [];
+  const remove = t => {
+    const reason = window.prompt(`Remove "${t.title}" and give the student their J$${t.priceJmd} back. Why? (they don't see this)`, 'Academic work');
+    if (reason && reason.trim().length >= 3) act(`t${t.id}`, { action: 'removeTask', taskId: t.id, reason: reason.trim() }, () => `Removed "${t.title}". Coins returned.`);
+  };
+  return (
+    <section className="card rc-sec">
+      <header><span className={`rc-dot ${list.some(t => t.status === 'disputed') ? 'look' : 'good'}`}/><h3>Runner Asks</h3>
+        <span className="rc-quiet">{list.length} going</span></header>
+      {!list.length && <p className="rc-small">No tasks going. Students post them from Home → Runner Asks; verified runners take them from their Asks tab.</p>}
+      <ul className="desk-asks">
+        {list.map(t => (
+          <li key={t.id} className={t.status === 'disputed' ? 'bad' : ''}>
+            <div><b>{t.title}</b><p>{t.place} · J${t.priceJmd.toLocaleString()} (runner J${t.runnerPayJmd.toLocaleString()}) · {t.poster}{t.runner ? ` → ${t.runner}` : ''}</p>
+              <p><em>{ASK_WORDS[t.status] || t.status}</em>{t.problem ? ` · "${t.problem}"` : ''}</p></div>
+            <div className="rc-row">
+              {(t.status === 'done' || t.status === 'disputed') && <>
+                <button className="btn-primary" disabled={!!busy} onClick={() => act(`t${t.id}`, { action: 'resolveTask', taskId: t.id, pay: true }, () => `Paid ${t.runner || 'the runner'} for "${t.title}".`)}>Pay runner</button>
+                <button className="btn-ghost" disabled={!!busy} onClick={() => act(`t${t.id}`, { action: 'resolveTask', taskId: t.id, pay: false, reason: 'Refunded from the console' }, () => `Refunded "${t.title}".`)}>Refund student</button>
+              </>}
+              <button className="btn-ghost" disabled={!!busy} onClick={() => remove(t)}>Remove</button>
+            </div>
           </li>
         ))}
       </ul>

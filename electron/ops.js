@@ -601,9 +601,9 @@ const DESK_FIELDS = [...ORDER_FIELDS, 'confirmedAt', 'studentName', 'dasherName'
 async function desk(project, cliToken) {
   if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
   const run = async token => {
-    const [orders, stores, runners, dashers, offer, transfers, bank, logins] = await Promise.all([
+    const [orders, stores, runners, dashers, offer, transfers, bank, logins, tasks] = await Promise.all([
       query(project, token, { collectionId: 'orders', where: cmp('status', 'IN', oneOf(['pending', 'accepted', 'picking_up', 'on_the_way'])), fields: DESK_FIELDS, limit: 200 }),
-      query(project, token, { collectionId: 'stores', fields: ['name', 'isOpen', 'phone'], limit: 300 }),
+      query(project, token, { collectionId: 'stores', fields: ['name', 'isOpen', 'phone', 'walkIn', 'lineFeeJmd'], limit: 300 }),
       query(project, token, { collectionId: 'users', where: cmp('role', 'EQUAL', str('dasher')), fields: ['name', 'phone', 'isActive', 'dasherStatus', 'adminRunner'], limit: 400 }),
       query(project, token, { collectionId: 'dashers', fields: ['isOnline', 'activeOrderId', 'cashOwedJmd'], limit: 400 }),
       getDoc(project, token, 'publicStats/launchOffer'),
@@ -611,6 +611,9 @@ async function desk(project, cliToken) {
       // Launch readiness: is the account for transfers entered (only yes or no leaves this file), and which stores have a tablet login with alerts on
       getDoc(project, token, 'botSettings/whatsapp').catch(e => { if (e.code === 401) throw e; return { doc: null }; }),
       query(project, token, { collectionId: 'users', where: cmp('role', 'EQUAL', str('store')), fields: ['storeId', 'isActive', 'pushToken'], limit: 300 }),
+      // Runner Asks still going (Runner functions/src/tasks.ts): title, place, price, who, status. No details or names beyond first names.
+      query(project, token, { collectionId: 'tasks', where: cmp('status', 'IN', oneOf(['open', 'taken', 'done', 'disputed'])), fields: ['title', 'placeLabel', 'priceJmd', 'runnerPayJmd', 'status', 'posterName', 'runnerName', 'createdAt', 'neededBy', 'doneAt', 'disputeReason'], limit: 100 })
+        .catch(e => { if (e.code === 401) throw e; return { rows: [] }; }),
     ]);
     const tablet = {};
     logins.rows.filter(u => u.isActive !== false && u.storeId).forEach(u => { const t = tablet[u.storeId] || (tablet[u.storeId] = { login: true, alerts: false }); if (u.pushToken) t.alerts = true; });
@@ -627,7 +630,9 @@ async function desk(project, cliToken) {
         return { ...o, chat: chats[o.id] || null, place: deliveryAddress?.label || '', customer: String(studentName || 'Customer').split(' ')[0],
           items: (Array.isArray(items) ? items : []).slice(0, 30).map(x => ({ name: String(x?.menuItem?.name || x?.name || 'Item').slice(0, 80), quantity: Number(x?.quantity) || 1 })) };
       }).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
-      stores: stores.rows.map(x => ({ id: x.id, name: x.name || x.id, open: x.isOpen !== false, phone: x.phone || '', tablet: !!tablet[x.id], alerts: !!tablet[x.id]?.alerts })).sort((a, b) => a.name.localeCompare(b.name)),
+      stores: stores.rows.map(x => ({ id: x.id, name: x.name || x.id, open: x.isOpen !== false, phone: x.phone || '', tablet: !!tablet[x.id], alerts: !!tablet[x.id]?.alerts, walkIn: x.walkIn === true, lineFeeJmd: Number(x.lineFeeJmd) || 0 })).sort((a, b) => a.name.localeCompare(b.name)),
+      tasks: tasks.rows.map(t => ({ id: t.id, title: String(t.title || ''), place: String(t.placeLabel || ''), priceJmd: Number(t.priceJmd) || 0, runnerPayJmd: Number(t.runnerPayJmd) || 0, status: t.status, poster: String(t.posterName || ''), runner: String(t.runnerName || ''), createdAt: Number(t.createdAt) || 0, neededBy: Number(t.neededBy) || 0, doneAt: Number(t.doneAt) || 0, problem: String(t.disputeReason || '') }))
+        .sort((a, b) => (a.status === 'disputed' ? -1 : 0) - (b.status === 'disputed' ? -1 : 0) || a.createdAt - b.createdAt),
       bankSet: !!String(bank.doc?.bankDetails || '').trim(),
       runners: runners.rows.filter(u => u.isActive !== false).map(u => ({ id: u.id, name: u.name || 'Runner', phone: u.phone || '', verified: (u.dasherStatus || 'verified') === 'verified', adminRunner: u.adminRunner === true,
         online: !!busy[u.id]?.isOnline, busy: !!busy[u.id]?.activeOrderId })).sort((a, b) => a.name.localeCompare(b.name)),

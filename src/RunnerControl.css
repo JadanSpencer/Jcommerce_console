@@ -381,3 +381,47 @@
 .rc.office .desk-stores li label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .rc.office .desk-stores li em { flex: none; white-space: nowrap; }
 .rc.office .desk-stores li .btn-ghost { flex: none; min-width: 68px; justify-content: center; }
+
+/* Runner Asks on the order desk (OrderDesk.js Asks) */
+.desk-asks { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.desk-asks li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line, rgba(255,255,255,0.08)); border-radius: 10px; background: rgba(255,255,255,0.02); }
+.desk-asks li.bad { border-color: rgba(255, 90, 54, 0.45); background: rgba(255, 90, 54, 0.06); }
+.desk-asks b { font-size: 14px; }
+.desk-asks p { margin: 0.15rem 0 0; font-size: 12px; opacity: 0.8; }
+.desk-asks em { font-style: normal; font-weight: 600; }
+.desk-asks .rc-row { flex-wrap: nowrap; }
+
+/* ── Clean-up pass (14 Nov 2026): same office, calmer finish ─────────────────
+   Hairline borders and soft depth instead of thick black outlines and hard
+   offset shadows; no stripes down the left of panels; section labels in
+   sentence case; even spacing and corners everywhere. Delete this block to
+   go back to the heavier look. */
+.rc.office { gap: 1.1rem; }
+.office-head, .rc.office .rc-verdict, .rc.office .rc-sec, .rc.office > .rc-fold, .rc.office .rc-bar {
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 28px rgba(0,0,0,0.28);
+}
+.office-head { border-bottom: 1px solid rgba(255,255,255,0.08); background: linear-gradient(180deg, #1b0e10, #13090a); }
+.office-plate { border-radius: 10px; }
+.office-chip { border-radius: 10px; border-width: 1px; }
+.rc.office .rc-verdict { background: rgba(0,0,0,0.32); padding: 1.1rem 1.4rem; }
+.rc-verdict::before, .rc.office .rc-sec::before { display: none; }
+.rc.office .rc-verdict.act { border-color: rgba(255,45,61,0.45); background: rgba(255,45,61,0.07); }
+.rc.office .rc-verdict.look { border-color: rgba(255,154,74,0.4); background: rgba(255,154,74,0.06); }
+.rc.office .rc-sec { padding: 0 1.25rem 1.1rem; background: #150a0b; overflow: hidden; }
+.rc.office .rc-sec > header { margin: 0 -1.25rem 0.9rem; padding: 0.8rem 1.25rem; background: rgba(255,255,255,0.025); border-bottom: 1px solid rgba(255,255,255,0.06); }
+.rc.office .rc-sec h3 { font-size: 18px; }
+.rc.office .rc-sec h4, .rc.office .desk h4 { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 700; color: var(--paper-c); margin: 1.2rem 0 0.5rem; }
+.rc.office .rc-sec h4::after, .rc.office .desk h4::after { background: rgba(255,255,255,0.06); }
+.rc.office .rc-item { border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; background: rgba(255,255,255,0.02); }
+.rc.office .rc-item.act { border-color: rgba(255,45,61,0.4); } .rc.office .rc-item.look, .rc.office .rc-item.unknown { border-color: rgba(255,154,74,0.35); } .rc.office .rc-item.info { border-color: rgba(211,168,85,0.25); }
+.rc.office .rc-tag { rotate: 0deg; border-radius: 6px; border-width: 1px; text-transform: none; letter-spacing: 0; font-family: var(--fs); }
+.rc.office .rc-seal { border-radius: 10px; border-width: 1px; rotate: 0deg; }
+.rc.office .rc-note { border-radius: 10px; border-style: solid; border-width: 1px; background: rgba(255,154,74,0.06); }
+.rc.office .desk-tiles > div { border-radius: 12px; border-color: rgba(255,255,255,0.07); background: rgba(255,255,255,0.025); padding: 0.75rem 0.9rem; }
+.rc.office .desk-tiles b { font-size: 28px; }
+.rc.office .desk-stores li { border-color: rgba(255,255,255,0.07); border-radius: 10px; padding: 0.45rem 0.7rem; background: rgba(255,255,255,0.015); }
+.rc.office .desk-stores li .btn-ghost { padding: 0.25rem 0.6rem; font-size: 12px; }
+.rc.office .rc-tabs button { border-width: 1px; }
+.rc.office button { border-radius: 8px; }
