@@ -18,6 +18,12 @@ contextBridge.exposeInMainWorld('desktop', {
     email: file => ipcRenderer.invoke('backup:email', file),
   },
   saveInvoicePdf: (html, filename) => ipcRenderer.invoke('invoice:save-pdf', { html, filename }),
+  // Outreach: open the WhatsApp chat with the message, with the niche's ad video on the clipboard
+  outreach: {
+    videos: () => ipcRenderer.invoke('outreach:videos'),
+    send: (phone, text, video) => ipcRenderer.invoke('outreach:send', { phone, text, video }),
+    reveal: name => ipcRenderer.invoke('outreach:reveal', name),
+  },
   // Live cost figures. Keys go in, but never come back out to the window.
   live: {
     status: () => ipcRenderer.invoke('live:status'),

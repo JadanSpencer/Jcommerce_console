@@ -3367,7 +3367,7 @@ html[lang="ja"] body, html[lang="zh"] body { line-break: strict; }
    the right with the whole story of one deal. */
 button.pl-follow-main { background: none; border: none; color: inherit; text-align: left; cursor: pointer; padding: 0; font: inherit; }
 .pl-search { max-width: 280px; flex: 1; }
-.pl-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; align-items: start; }
+.pl-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; align-items: start; }
 @media (max-width: 980px) { .pl-board { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .pl-board { grid-template-columns: 1fr; } }
 .pl-col { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.6rem; border-radius: var(--tide-sm, 14px);
@@ -3651,3 +3651,44 @@ button.pl-follow-main { background: none; border: none; color: inherit; text-ali
 .jx-research dd { margin: 0; color: var(--ink-1); }
 .jx-research b { color: var(--ink-0); font-weight: 600; }
 .jx-pending { font-style: normal; color: var(--ink-3); font-size: 12px; }
+
+.pl-more { all: unset; cursor: pointer; text-align: center; padding: 0.45rem; border: 1px dashed rgba(255,255,255,0.12); border-radius: 8px;
+  font-family: var(--fm); font-size: 11px; color: var(--ink-2); }
+.pl-more:hover { color: var(--ink-0); border-color: rgba(255,255,255,0.25); }
+@media (max-width: 1280px) and (min-width: 981px) { .pl-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* JAXON's briefings and answers, set as type */
+.brief { display: flex; flex-direction: column; gap: 0.35rem; font-size: 13.5px; line-height: 1.65; color: var(--mist-1); }
+.brief p { margin: 0; }
+.brief b { color: var(--mist-0, #fff); font-weight: 600; }
+.brief-h { margin-top: 0.9rem; padding-bottom: 0.3rem; border-bottom: 1px dashed rgba(255,255,255,0.12);
+  font-family: var(--fm); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--bolt-lt, var(--gold-300)); }
+.brief-h:first-child { margin-top: 0; }
+.brief-li { display: grid; grid-template-columns: 1.4rem 1fr; align-items: baseline; }
+.brief-li i { font-style: normal; font-size: 8px; color: var(--bolt, var(--gold-300)); opacity: 0.8; }
+.brief-li.num i { font-family: var(--fe); font-size: 14px; font-weight: 700; opacity: 1; }
+.brief.tight { font-size: inherit; gap: 0.2rem; }
+.brief.tight .brief-h { margin-top: 0.5rem; }
+
+/* Today's fifteen */
+.jx-daily { border-top: 2px solid var(--bolt, var(--gold-300)); }
+.jx-daily-bar { display: flex; gap: 3px; }
+.jx-daily-bar i { width: 9px; height: 16px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.18); }
+.jx-daily-bar i.on { background: var(--bolt, var(--gold-300)); border-color: transparent; }
+.jx-daily-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px dashed rgba(255,255,255,0.08); }
+.jx-daily-main { display: flex; flex-direction: column; min-width: 0; }
+.jx-daily-main b { font-size: 14px; font-weight: 600; color: var(--mist-0, #fff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jx-daily-main span { font-size: 12px; color: var(--mist-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jx-daily-main em { font-style: normal; color: var(--mist-1); }
+.jx-daily-done { font-family: var(--fe); font-style: italic; color: var(--mist-2); padding: 0.5rem 0; }
+@media (max-width: 560px) { .jx-daily-row { grid-template-columns: 1fr auto auto; } .jx-daily-row .link-btn { display: none; } }
+/* Introductions */
+.pl-refs { margin-top: 0.9rem; }
+.pl-ref-list { display: flex; flex-direction: column; margin-top: 0.6rem; }
+.pl-ref { display: grid; grid-template-columns: minmax(120px, 1fr) auto auto; gap: 0.3rem 1rem; align-items: baseline; padding: 0.55rem 0; border-top: 1px dashed rgba(255,255,255,0.08); font-size: 13px; color: var(--ink-2, var(--mist-2)); }
+.pl-ref b { color: var(--ink-0, #fff); font-weight: 600; }
+.pl-ref em { font-style: normal; }
+.pl-ref-deals { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; font-size: 12px; }
+.pl-ref-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; font-size: 13px; }
+
+.pl-contact .link-btn { font-size: 12px; opacity: 0.75; }

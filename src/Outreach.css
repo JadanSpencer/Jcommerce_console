@@ -1,0 +1,61 @@
+/* Outreach: twenty a day. Uses the console's tokens. */
+.or-head { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem 1.5rem; align-items: center; }
+.or-count b { font: 600 44px/1 var(--fe); color: var(--ink-0); }
+.or-count span { font-size: 14px; color: var(--ink-3); margin-left: .3rem; }
+.or-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.or-bar i { display: block; height: 100%; background: var(--sea-400); border-radius: 99px; }
+.or-week { display: flex; gap: .35rem; }
+.or-week div { display: grid; justify-items: center; gap: .15rem; width: 30px; padding: .3rem 0; border-radius: 6px; background: rgba(255,255,255,.04); }
+.or-week b { font-size: 13px; color: var(--ink-1); }
+.or-week span { font-size: 10px; color: var(--ink-3); }
+.or-week .hit { background: rgba(58,184,142,.2); } .or-week .some { background: rgba(211,168,85,.14); } .or-week .sun { opacity: .5; }
+.or-note { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--ink-3); }
+@media (max-width: 800px) { .or-head { grid-template-columns: 1fr; } }
+
+.or-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 1000px) { .or-grid { grid-template-columns: 1fr; } }
+.or-next { display: grid; gap: .8rem; }
+.or-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.or-who h3 { margin: 0; font: 600 22px/1.2 var(--fe); color: var(--ink-0); }
+.or-meta { font-size: 13px; color: var(--ink-2); margin-top: .2rem; }
+.or-niche { color: var(--gold-300); }
+.or-msg { width: 100%; resize: vertical; font-size: 14px; line-height: 1.5; }
+.or-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.or-small { font-size: 12px; color: var(--ink-3); line-height: 1.5; margin: 0; }
+.or-empty p { margin: 0 0 .4rem; color: var(--ink-1); }
+.or-side { display: grid; gap: 1rem; }
+.or-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .6rem; }
+.or-h h3 { margin: 0; font: 600 16px/1.2 var(--fe); color: var(--ink-0); }
+.or-fu { display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.06); flex-wrap: wrap; }
+.or-fu b { display: block; color: var(--ink-0); font-size: 14px; }
+.or-fu-b { display: flex; gap: .35rem; align-items: center; }
+.or-board { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: .5rem; }
+.or-board th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 11px; padding: .3rem .2rem; }
+.or-board td { padding: .35rem .2rem; color: var(--ink-1); border-top: 1px solid rgba(255,255,255,.06); }
+.or-set { display: grid; gap: .6rem; }
+.or-set label { display: grid; gap: .3rem; font-size: 12px; color: var(--ink-2); }
+.or-set .btn-primary { justify-self: start; }
+
+.sales-bar { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); width: max-content; max-width: 100%; }
+.sales-bar button { display: flex; align-items: center; gap: .5rem; padding: .55rem 1rem; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font: 600 14px/1 var(--fs); cursor: pointer; }
+.sales-bar button span { font: 500 11px/1 var(--fm); color: var(--ink-3); background: rgba(255,255,255,.06); padding: .2rem .45rem; border-radius: 99px; }
+.sales-bar button.on { background: rgba(255,255,255,.08); color: var(--ink-0); }
+.or-steps { display: grid; gap: .2rem; }
+.or-step { display: grid; gap: .15rem; text-align: left; padding: .5rem .3rem; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; cursor: pointer; color: inherit; font: inherit; }
+.or-step b { color: var(--ink-0); font-size: 14px; }
+.or-step:hover b { text-decoration: underline; }
+
+.or-touch { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.or-touch .input:first-child { grid-column: 1 / -1; }
+.or-touch .btn-primary { justify-self: start; }
+
+/* Ad video with the first message */
+.or-video { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .6rem .75rem; border-radius: 10px; border: 1px dashed rgba(255,255,255,.14); }
+.or-video.on { border-style: solid; border-color: rgba(211,168,85,.45); background: rgba(211,168,85,.06); }
+.or-video .input { width: auto; min-width: 180px; text-transform: capitalize; }
+.or-vcheck { display: inline-flex; align-items: center; gap: .4rem; font-size: 13px; color: var(--ink-1); cursor: pointer; }
+.or-notice { display: grid; gap: .5rem; border: 1px solid rgba(39,158,120,.45); background: rgba(39,158,120,.08); }
+.or-notice.err { border-color: rgba(232,69,44,.5); background: rgba(232,69,44,.08); }
+.or-notice ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .25rem; color: var(--ink-1); }
+.or-notice kbd { font: 600 12px/1 var(--fm); padding: .15rem .4rem; border-radius: 5px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); }
+.or-notice > .link-btn { justify-self: start; }

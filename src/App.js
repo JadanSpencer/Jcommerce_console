@@ -5,6 +5,9 @@ import RunnerControl, { RunnerWatch } from './RunnerControl';
 import BackupPanel from './BackupPanel';
 import { backupDocument } from './backupDoc';
 import { PARTS } from './runnerParts';
+import { Walk, WalkHome } from './WalkSection';
+import { VERSES, walkXP } from './walkRules';
+import Outreach, { SalesBar, outreachCfg, outreachXP, sentOn } from './Outreach';
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut,
@@ -30,6 +33,8 @@ const Icon = ({ d, size = 20, stroke = 'currentColor', fill = 'none', strokeWidt
 
 const Icons = {
   home:      () => <Icon d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z M9 22V12h6v10" />,
+  cross:     () => <Icon d="M12 2v20 M6 8h12" />,
+  send:      () => <Icon d="M22 2L11 13 M22 2l-7 20-4-9-9-4 20-7z" />,
   pipeline:  () => <Icon d="M22 12h-4l-3 9L9 3l-3 9H2" />,
   habits:    () => <Icon d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />,
   tasks:     () => <Icon d="M9 11l3 3L22 4 M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />,
@@ -72,14 +77,37 @@ const Icons = {
   alert:     () => <Icon d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01" />,
 };
 
+
+// JAXON writes light markdown: **bold**, "- " bullets, "1." steps and **HEADINGS** on
+// their own line. Render it as type, not as asterisks.
+const inlineMd = t => String(t).split(/(\*\*[^*]+\*\*)/g).map((p, i) => (/^\*\*[^*]+\*\*$/.test(p) ? <b key={i}>{p.slice(2, -2)}</b> : p));
+function Brief({ text, className = '' }) {
+  const lines = String(text || '').split('\n');
+  return (
+    <div className={`brief ${className}`}>
+      {lines.map((raw, i) => {
+        const l = raw.trim();
+        if (!l) return null;
+        const head = l.match(/^(?:#+\s*)?\*\*([^*]+)\*\*:?$/) || l.match(/^#+\s+(.+)$/);
+        if (head) return <div key={i} className="brief-h">{head[1].replace(/[^\p{L}\p{N}\s&:,'()/-]/gu, '').replace(/:$/, '').trim()}</div>;
+        const num = l.match(/^(\d+)[.)]\s+(.*)$/);
+        if (num) return <div key={i} className="brief-li num"><i>{num[1]}</i><span>{inlineMd(num[2])}</span></div>;
+        const bul = l.match(/^[-•*]\s+(.*)$/);
+        if (bul) return <div key={i} className="brief-li"><i>◆</i><span>{inlineMd(bul[1])}</span></div>;
+        return <p key={i}>{inlineMd(l)}</p>;
+      })}
+    </div>
+  );
+}
+
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
-const LEAD_STATUSES = ['New','Contacted','Demo Sent','Negotiating','Paid','Flaked','Lost'];
+const LEAD_STATUSES = ['New','Contacted','Replied','Demo Sent','Negotiating','Paid','Flaked','Lost'];
 const STATUS_COLOR = {
-  New:'#3a4860', Contacted:'#e63946', 'Demo Sent':'#f0c060',
+  New:'#3a4860', Contacted:'#e63946', Replied:'#4fc3a1', 'Demo Sent':'#f0c060',
   Negotiating:'#e8a030', Paid:'#1adb8a', Flaked:'#ff5a36', Lost:'#ff5a36'
 };
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const EXPENSE_CATS = ['Hosting','AI API','Tools','Transport','Food','Education','Bills','Personal','Other'];
+const EXPENSE_CATS = ['Hosting','AI API','Tools','Transport','Food','Education','Bills','Referral','Personal','Other'];
 const INCOME_CATS = ['Setup Fee','First Deposit','Second Deposit','Monthly Retainer','Completion Fee','Freelance','Wages','Allowance','Gift','Other'];
 // The size of a transaction, always positive: the direction comes from its
 // type, never from the sign. Tolerates text like "1,500" from older entries.
@@ -288,7 +316,7 @@ const XP_STAMPS_FROM = '2026-10-29';
 // never reach back before that day, and nothing is ever taken for today:
 // penalties only land once a day, week or month is over.
 const XP_STRICT_FROM = '2026-10-09';
-function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], timers = [], ventureChecks = [], courses = [], ventureItems = [], ventures = [], finances = [], budgets = [], debts = [], fresh = {}, serviceRounds = [], controlTicks = [] }) {
+function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], timers = [], ventureChecks = [], courses = [], ventureItems = [], ventures = [], finances = [], budgets = [], debts = [], fresh = {}, serviceRounds = [], controlTicks = [], walk = [], settings = [] }) {
   // A fresh start (settings/xpFresh) counts nothing before its day. Focus time and
   // study topics keep no dates, so those count only what was added after it.
   const since = fresh.since || '';
@@ -315,6 +343,12 @@ function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], ti
       if (!h.completions?.[d]) hm += 10;
     }
   });
+  // The walk with God comes first: from the fresh start (or the day the seed was planted)
+  const walkSince = [since, settings.find(x => x.key === 'walkSetup')?.startedOn].filter(Boolean).sort().pop();
+  const wx = walkXP({ walk, since: walkSince, todayStr });
+  row('Walk with God', 'walk', wx.plus, wx.minus, '+15 the Word read, +10 prayed, +3 each fruit of the Spirit, +5 each battle won; −20 each battle lost, −15 a day without the Word, −10 a day without prayer');
+  const ox = outreachXP({ leads, settings, since, todayStr });
+  row('Outreach', 'outreach', ox.plus, ox.minus, '+2 a business messaged, +1 a follow-up, +15 a reply; −10 a weekday under the daily target (Sunday is rest)');
   row('Habits', 'habits', hp, hm, '+10 a day done, −10 a day missed');
   net('Tasks', 'todos', calcTodoXP(todos, todayStr, since), '+5 a task done; −10 each one missed, −10 for a day under five');
   net('Focus', 'focus', focusXP(timers, todayStr) - (fresh.focusBase || 0), '+1 per 10 minutes, a bonus for finishing, the same taken for failing');
@@ -731,12 +765,12 @@ function LevelUpSplash({ level, onDismiss }) {
         fontFamily:'var(--fe)',fontSize:'36px',fontWeight:700,
         color:'var(--mist-0)',letterSpacing:'-0.02em',lineHeight:1,
         textShadow:'0 0 30px rgba(var(--p3),0.4)',marginBottom:'0.5rem',
-      }}>Level {level}</div>
+      }}>{levelName(level)}</div>
       <div style={{
         fontFamily:'var(--fm)',fontSize:'12px',color:'var(--mist-2)',
         marginBottom:'2rem',
       }}>
-        Min profit now J${(5000*Math.pow(2,level-1)).toLocaleString()}/mo
+        Min profit now J${minProfitForLevel(level).toLocaleString()}/mo
       </div>
       <div style={{
         fontFamily:'var(--fm)',fontSize:'9px',color:'var(--mist-4)',
@@ -1224,9 +1258,10 @@ const PROVERBS = [
   ['失敗は成功のもと', 'Failure is the root of success.'],
 ];
 function HangingScroll({ todayStr }) {
-  const [jp, en] = PROVERBS[Math.floor(parseLocal(todayStr).getTime() / 864e5) % PROVERBS.length];
+  const [jp, verse, ref] = VERSES[Math.floor(parseLocal(todayStr).getTime() / 864e5) % VERSES.length];
+  const en = ref;
   return (
-    <figure className="kakejiku" title={en}>
+    <figure className="kakejiku" title={`${verse} (${ref}, KJV)`}>
       <div className="kk-rod"/>
       <div className="kk-paper"><span lang="ja">{jp}</span><b>J</b></div>
       <div className="kk-rod low"/>
@@ -1444,6 +1479,14 @@ function SignIn() {
 
 function App() {
   const [tab, setTab] = useState('dashboard');
+  // Pipeline, Outreach and JAXON are one Sales section now: Today, Deals, Finder.
+  // Old links to 'outreach' or 'jaxon' land on the right tab.
+  const [salesTab, setSalesTab] = useState('today');
+  const [dealOpen, setDealOpen] = useState(null);
+  useEffect(() => {
+    if (tab === 'outreach') { setSalesTab('today'); setTab('pipeline'); }
+    if (tab === 'jaxon') { setSalesTab('finder'); setTab('pipeline'); }
+  }, [tab]);
   // Each section wears its own colours
   const theme = useMemo(() => applyTheme(tab), [tab]);
   // Sidebar: can be minimised to icons (⌘B). It minimises itself when the
@@ -1519,6 +1562,7 @@ function App() {
   const [controlTicks, setControlTicks] = useState([]);
   const [courses, setCourses]   = useState([]);
   const [settings, setSettings] = useState([]);
+  const [walk, setWalk] = useState([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toasts, setToasts]     = useState([]);
   const [xpPops, setXpPops]     = useState([]);
@@ -1623,7 +1667,7 @@ function App() {
       ['leads',setLeads],['habits',setHabits],['schedule',setSchedule],
       ['finances',setFinances],['goals',setGoals],['todos',setTodos],
       ['jaxon_queue',setQueue],['lead_searches',setLeadSearches],['jaxon_logs',setLogs],['briefings',setBriefings],
-      ['journal',setJournal],['budgets',setBudgets],['debts',setDebts],['timers',setTimers],['venture_services',setVentureServices],['venture_checks',setVentureChecks],['ventures',setVentures],['venture_items',setVentureItems],['service_rounds',setServiceRounds],['control_ticks',setControlTicks],['courses',setCourses],['settings',setSettings],['invoices',setInvoices],
+      ['journal',setJournal],['budgets',setBudgets],['debts',setDebts],['timers',setTimers],['venture_services',setVentureServices],['venture_checks',setVentureChecks],['ventures',setVentures],['venture_items',setVentureItems],['service_rounds',setServiceRounds],['control_ticks',setControlTicks],['courses',setCourses],['settings',setSettings],['invoices',setInvoices],['walk',setWalk],
     ];
 
     // Track which collections have fired at least once
@@ -1922,7 +1966,7 @@ function App() {
   // paidLeads and openLeads passed as props from App useMemo
   const habitsToday = habits.length ? Math.round(habits.filter(h=>h.completions?.[todayStr]).length/habits.length*100) : 0;
   const freshDoc = settings.find(x => x.key === 'xpFresh');
-  const xpData = { habits, leads, todos, todayStr, goals, journal, timers, ventureChecks, courses, ventureItems, ventures, finances, budgets, debts, fresh: freshDoc || {}, serviceRounds, controlTicks };
+  const xpData = { habits, leads, todos, todayStr, goals, journal, timers, ventureChecks, courses, ventureItems, ventures, finances, budgets, debts, fresh: freshDoc || {}, serviceRounds, controlTicks, walk, settings };
   // Fresh start: XP counts again from 0, from today. History is kept; only the score restarts.
   // createdAt matters: settings load ordered by it, and a doc without it never reaches the app.
   const freshStart = async () => {
@@ -1966,11 +2010,11 @@ function App() {
 
   const navItems = [
     {id:'dashboard', label:'Home',     icon:Icons.home, jp:'本部'},
-    {id:'pipeline',  label:'Pipeline', icon:Icons.pipeline, jp:'営業', group:'Business'},
+    {id:'walk',      label:'Walk',     icon:Icons.cross, jp:'信仰'},
+    {id:'pipeline',  label:'Sales',    icon:Icons.pipeline, jp:'営業', group:'Business'},
     {id:'clients',   label:'Clients',  icon:Icons.briefcase, jp:'顧客', group:'Business'},
     {id:'finance',   label:'Finance',  icon:Icons.finance, jp:'財務', group:'Business'},
     {id:'ventures',  label:'Ventures', icon:Icons.rocket, jp:'事業', group:'Business'},
-    ...(JAXON_ON ? [{id:'jaxon',     label:'JAXON',    icon:Icons.jaxon, jp:'参謀', group:'Business'}] : []),
     {id:'todos',     label:'Tasks',    icon:Icons.tasks, jp:'任務', group:'Personal'},
     {id:'habits',    label:'Habits',   icon:Icons.habits, jp:'習慣', group:'Personal'},
     {id:'focus',     label:'Focus',    icon:Icons.hourglass, jp:'集中', group:'Personal'},
@@ -2151,14 +2195,18 @@ function App() {
         </div>
         <div className="office-body">
         <SectionBoundary key={`section-${tab}`}>
+        {tab==='dashboard' && <WalkHome walk={walk} setup={settings.find(x => x.key === 'walkSetup')} leads={leads} habits={habits} outreachTarget={outreachCfg(settings).target} sentToday={sentOn(leads, todayStr)} todayStr={todayStr} onNav={setTab}/>}
+        {tab==='walk' && <Walk walk={walk} setup={settings.find(x => x.key === 'walkSetup')} leads={leads} habits={habits} outreachTarget={outreachCfg(settings).target} sentToday={sentOn(leads, todayStr)} todayStr={todayStr} onFreshStart={freshStart} onNav={setTab}/>}
+        {tab==='pipeline' && <SalesBar tab={salesTab} onTab={setSalesTab} leads={leads} queue={queue} settings={settings} todayStr={todayStr} finder={JAXON_ON}/>}
+        {tab==='pipeline' && salesTab==='today' && <Outreach onOpenDeal={id => { setDealOpen(id); setSalesTab('deals'); }} leads={leads} queue={queue} settings={settings} todayStr={todayStr} onAddLead={d => add('leads', d)} onUpdateLead={(id, d) => update('leads', id, d)} onQueueUpdate={(id, d) => update('jaxon_queue', id, d)}/>}
         {tab==='dashboard' && <OfficeShelf items={navItems.filter(n => n.group)} onOpen={setTab} counts={{ pipeline: leads.length, ventures: ventures.length, habits: habits.length, studies: courses.length, goals: goals.length }}/>}
         {tab==='dashboard' && <Dashboard invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused').map(v => {
           const steps = ventureItems.filter(i => i.ventureId === v.id && i.kind === 'move' && i.phase === 'launch' && i.due && !i.done);
           return { name: v.name, daysLeft: Math.round((parseLocal(v.launchDate) - parseLocal(todayStr)) / 864e5), today: steps.filter(x => x.due === todayStr).length, late: steps.filter(x => x.due < todayStr).length };
         })} venturesUnchecked={ventures.filter(v => v.stage !== 'Paused' && !ventureChecks.some(c => c.date === todayStr && (!c.ventureId || c.ventureId === v.id))).map(v => v.name)} courses={courses} balance={balanceDoc?.targets} onSetBalance={setBalance}/>}
-        {tab==='pipeline' && <Pipeline leads={leads} finances={finances} invoices={invoices} todos={todos} todayStr={todayStr} invoiceApi={invoiceApi} onNav={setTab}
+        {tab==='pipeline' && salesTab==='deals' && <Pipeline openId={dealOpen} leads={leads} finances={finances} invoices={invoices} todos={todos} todayStr={todayStr} invoiceApi={invoiceApi} onNav={setTab}
           onAddTask={d => add('todos', { addedDate: todayStr, ...d, doneOn: {} })}
-          onAdd={d=>add('leads',d)} onUpdate={(id,d)=>update('leads',id,d)} onDelete={removeLead} onLogPayment={logPayment} onUpdatePayment={updateLinkedPayment}/>}
+          onAdd={d=>add('leads',d)} onUpdate={(id,d)=>update('leads',id,d)} onDelete={removeLead} onAddFinance={addFinance} onLogPayment={logPayment} onUpdatePayment={updateLinkedPayment}/>}
         {tab==='habits'   && <Habits habits={habits} weekDates={weekDates} todayStr={todayStr} onAdd={d=>add('habits',{...d,completions:{}})} onUpdate={(id,d)=>update('habits',id,d)} onDelete={id=>remove('habits',id)} onToggle={toggleHabit}/>}
         {tab==='focus'    && <Focus ventures={ventures} timers={timers} todayStr={todayStr} onAdd={d=>add('timers',d)} onUpdate={(id,d)=>update('timers',id,d)} onDelete={id=>remove('timers',id)} onStart={startTimer} onPause={pauseTimer} courses={courses}/>}
         {tab==='studies'  && <Studies todos={todos} onToggleTodo={toggleTodo} onAddTask={d => add('todos', { addedDate: todayStr, ...d, doneOn: {} })} courses={courses} timers={timers} schedule={schedule} todayStr={todayStr} balance={balanceDoc?.targets} onSetBalance={setBalance}
@@ -2168,17 +2216,7 @@ function App() {
         {tab==='schedule' && <Schedule schedule={schedule} onAdd={d=>add('schedule',d)} onUpdate={(id,d)=>update('schedule',id,d)} onDelete={id=>remove('schedule',id)}/>}
         {tab==='finance'  && <Finance ventures={ventures} debts={debts} onSaveDebt={d => { const { id, createdAt, ...data } = d; return id ? update('debts', id, data) : add('debts', data); }} onDeleteDebt={id => remove('debts', id)} finances={finances} leads={leads} budgets={budgets} level={level} onAdd={addFinance} onStartOver={startFinancesOver} invoices={invoices} invoiceApi={invoiceApi} onUpdate={(id,d)=>update('finances',id,d)} onDelete={id=>remove('finances',id)} onSetBudget={setBudget}/>}
         {tab==='goals'    && <Goals goals={goals} finances={finances} leads={leads} timers={timers} todayStr={todayStr} onAdd={d=>add('goals',d)} onUpdate={(id,d)=>update('goals',id,d)} onDelete={id=>remove('goals',id)}/>}
-        {JAXON_ON && tab==='jaxon' && <JaxonDashboard leadSearches={leadSearches} queue={queue} logs={logs} briefings={briefings} todayStr={todayStr} onApprove={id=>update('jaxon_queue',id,{status:'approved'})} onReject={id=>update('jaxon_queue',id,{status:'rejected'})}
-          onApproveSend={async item => {
-            // The lead goes straight into the pipeline as contacted, and WhatsApp opens on this Mac
-            // with JAXON's message to them. You press Send, from your own number.
-            const d = item.data || {};
-            if (!d.phone) return;
-            window.open(waHref(d.phone, d.outreachDraft || ''), '_blank');
-            await add('leads', { ...d, status: 'Contacted', source: 'JAXON Agent', lastContacted: todayStr, nextAction: 'Follow up on the WhatsApp message', nextActionDate: addDays(todayStr, 3),
-              activity: [{ date: todayStr, text: 'Found by JAXON; first WhatsApp message sent' }] });
-            await update('jaxon_queue', item.id, { status: 'executed', executedAt: new Date(), sentBy: 'console' });
-          }}/>}
+        {JAXON_ON && tab==='pipeline' && salesTab==='finder' && <JaxonDashboard leadSearches={leadSearches} queue={queue} logs={logs} briefings={briefings} todayStr={todayStr} onApprove={id=>update('jaxon_queue',id,{status:'approved'})} onReject={id=>update('jaxon_queue',id,{status:'rejected'})}/>}
         {tab==='ventures' && <Ventures rounds={serviceRounds.filter(r => r.date === todayStr)}
           onToggleRound={(ventureId, serviceId) => {
             const doc = serviceRounds.find(r => r.date === todayStr && r.ventureId === ventureId);
@@ -2262,9 +2300,7 @@ function App() {
               </div>
               <button className="icon-btn" onClick={() => setBriefingOpen(false)}><Icons.close size={16}/></button>
             </div>
-            <div style={{fontSize:'13.5px',lineHeight:'1.8',color:'var(--mist-1)',whiteSpace:'pre-line',overflowY:'auto',flex:1}}>
-              {todayBriefing.content}
-            </div>
+            <div style={{overflowY:'auto',flex:1}}><Brief text={todayBriefing.content}/></div>
           </div>
         </div>
       )}
@@ -2272,7 +2308,12 @@ function App() {
 
       {/* NOTIFICATION CENTRE — zIndex 300 so it's always above FAB */}
       {alerts.length > 0 && (
-        <AlertBanner alerts={alerts} />
+        <AlertBanner alerts={alerts.filter((a, i, all) => {
+          // A churned or paused client owes nothing; and one card per client and kind is enough
+          const lead = a.businessName && leads.find(l => l.businessName === a.businessName);
+          if (lead && (['Churned', 'Paused'].includes(lead.clientStatus) || lead.status !== 'Paid') && /OVERDUE|DUE_SOON/.test(a.type || '')) return false;
+          return !a.businessName || all.findIndex(b => b.type === a.type && b.businessName === a.businessName) === i;
+        })} />
       )}
 
       {/* Invoice Generator */}
@@ -2765,8 +2806,11 @@ function StatCard({label,value,icon:Icon,color}) {
 // of every contact. Won deals become clients; tasks made from a next step tick
 // the deal forward when done.
 const STAGES = [
-  { id: 'New', label: 'New', odds: 0.1, jp: '新規' },
-  { id: 'Contacted', label: 'Contacted', odds: 0.25, jp: '接触' },
+  // Odds are honest: most cold WhatsApp messages never get an answer, so a deal
+  // only starts to count once the business has written back
+  { id: 'New', label: 'New', odds: 0.03, jp: '新規' },
+  { id: 'Contacted', label: 'Messaged', odds: 0.05, jp: '接触' },
+  { id: 'Replied', label: 'Replied', odds: 0.3, jp: '返信' },
   { id: 'Demo Sent', label: 'Proposal', odds: 0.5, jp: '提案' },
   { id: 'Negotiating', label: 'Negotiating', odds: 0.75, jp: '交渉' },
 ];
@@ -2774,16 +2818,24 @@ const STAGE_ODDS = Object.fromEntries(STAGES.map(s => [s.id, s.odds]));
 // WhatsApp needs the full international number; Jamaican numbers are often saved without the 1
 const waDigits = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? `1${d}` : d.length === 7 ? `1876${d}` : d; };
 const waHref = (p, text) => `https://wa.me/${waDigits(p)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+// Google lists many shops by their landline, and landlines have no WhatsApp. Jamaican
+// exchanges starting with 9 are almost all fixed lines, so those get a call instead.
+// Once a number is known (phoneType on the lead), that wins over the guess.
+const phoneKind = (p, l = {}) => l.phoneType || (/^18769/.test(waDigits(p)) ? 'landline' : 'mobile');
+// No free demos (owner, 22 Nov 2026): outreach sends the site and socials instead (Outreach.js withLinks).
+const ASK_INTRO = 'Hi, quick favour. I build ordering, booking and stock systems for small businesses (JCommerce & Tech). If you know someone who runs a business and is drowning in WhatsApp orders or paperwork, would you introduce me? If they become a client I will send you 10% of their first payment as thanks.';
 const realContact = l => (l.contactName && !/^(to be found|same as business name)$/i.test(l.contactName) ? l.contactName : '');
 
-function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd, onUpdate, onDelete, onLogPayment, onUpdatePayment, invoiceApi, onAddTask, onNav }) {
+function Pipeline({ openId = null, leads, finances, invoices = [], todos = [], todayStr, onAdd, onUpdate, onDelete, onAddFinance, onLogPayment, onUpdatePayment, invoiceApi, onAddTask, onNav }) {
   const { confirm, ConfirmUI } = useConfirm();
   const [form, setForm] = useState(null);
   const [payForm, setPayForm] = useState(null);
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(openId);
+  useEffect(() => { if (openId) setSel(openId); }, [openId]);
   const [q, setQ] = useState('');
   const [src, setSrc] = useState('all');
   const [showClosed, setShowClosed] = useState(false);
+  const [openCols, setOpenCols] = useState({});
 
   const log = (l, text, extra = {}) => onUpdate(l.id, { ...extra, activity: [...(l.activity || []), { date: todayStr, text }] });
   const setStage = (l, status) => {
@@ -2796,6 +2848,26 @@ function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd,
   const markContacted = l => log(l, `Contacted${l.nextAction ? `: ${l.nextAction}` : ''}`, {
     status: l.status === 'New' ? 'Contacted' : l.status, lastContacted: todayStr, nextActionDate: addDays(todayStr, 3), nextAction: 'Follow up',
   });
+  // "Not at this time" is a later, not a no: keep the deal and come back in two months
+  const notNow = l => log(l, 'Said not now; check back in 60 days', { nextAction: 'Check back: they said not now', nextActionDate: addDays(todayStr, 60), notNowCount: (l.notNowCount || 0) + 1, lastContacted: todayStr });
+  const noWhatsApp = l => log(l, 'Number is not on WhatsApp; call instead', { phoneType: 'landline', nextAction: 'Call them', nextActionDate: todayStr });
+  // Referrals: whoever introduced a client earns their % of that client's first payment
+  const firstPay = l => finances.filter(f => f.pipelineLeadId === l.id && isIncome(f)).sort((a, b) => (a.date || '').localeCompare(b.date || ''))[0];
+  const feeOf = l => { const p = firstPay(l); return p ? Math.round(amountOf(p) * (Number(l.referralPct) || 10) / 100) : 0; };
+  const payReferral = async l => {
+    const fee = feeOf(l);
+    if (!fee || !onAddFinance) return;
+    await onAddFinance({ type: 'expense', scope: 'work', amount: fee, date: todayStr, category: 'Referral', description: `Referral fee · ${l.referredBy} for ${l.businessName}`, referralFor: l.id });
+    log(l, `Paid ${l.referredBy} ${J(fee)} for the introduction`, { referralPaidOn: todayStr, referralPaidAmount: fee });
+  };
+  const referrers = Object.values(leads.filter(l => (l.referredBy || '').trim()).reduce((m, l) => {
+    const k = l.referredBy.trim().toLowerCase();
+    const r = m[k] || (m[k] = { name: l.referredBy.trim(), leads: [], won: 0, owed: 0, paid: 0 });
+    r.leads.push(l);
+    if (l.status === 'Paid') r.won++;
+    if (l.referralPaidOn) r.paid += Number(l.referralPaidAmount) || 0; else r.owed += feeOf(l);
+    return m;
+  }, {})).sort((a, b) => b.owed - a.owed || b.leads.length - a.leads.length);
   const saveLead = d => {
     const { id, createdAt, ...data } = d;
     if (data.status === 'Paid' && !data.clientSince) Object.assign(data, { clientSince: todayStr, clientStatus: data.clientStatus || 'Active' });
@@ -2813,6 +2885,9 @@ function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd,
   const openMrr = allOpen.reduce((s, l) => s + (Number(l.retainerAmount) || 0), 0);
   const weighted = allOpen.reduce((s, l) => s + (Number(l.value) || 0) * STAGE_ODDS[l.status], 0);
   const wonN = leads.filter(l => l.status === 'Paid').length, lostN = leads.filter(l => ['Lost', 'Flaked'].includes(l.status)).length;
+  const warm = allOpen.filter(l => STAGE_ODDS[l.status] >= 0.3);
+  const warmValue = warm.reduce((s, l) => s + (Number(l.value) || 0), 0);
+  const coldN = allOpen.length - warm.length;
   const winRate = wonN + lostN ? Math.round(wonN / (wonN + lostN) * 100) : null;
   const due = allOpen.filter(l => l.nextActionDate && l.nextActionDate <= todayStr).sort((a, b) => a.nextActionDate.localeCompare(b.nextActionDate));
   const noStep = allOpen.filter(l => !l.nextActionDate);
@@ -2864,27 +2939,13 @@ function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd,
       </div>
 
       <div className="inv-kpis">
-        <div className="fin-tile"><span>Open pipeline</span><b>{J(openValue)}</b><span className="fin-delta">{allOpen.length} deal{allOpen.length === 1 ? '' : 's'}{openMrr ? ` · +${J(openMrr)}/mo retainers` : ''}</span></div>
+        <div className="fin-tile" title={`Everything open, cold messages included: ${J(openValue)}${openMrr ? ` + ${J(openMrr)}/mo` : ''}`}><span>Warm deals</span><b>{J(warmValue)}</b><span className="fin-delta">{warm.length} talking to you · {coldN} messaged, no reply yet</span></div>
         <div className="fin-tile"><span>Likely to close</span><b className="good">{J(weighted)}</b><span className="fin-delta">each deal × its stage's odds</span></div>
         <div className="fin-tile"><span>Follow-ups due</span><b className={due.length ? 'bad' : 'good'}>{due.length}</b><span className="fin-delta">{due.length ? 'do them today' : noStep.length ? `${noStep.length} without a next step` : 'all caught up'}</span></div>
         <div className="fin-tile"><span>Win rate</span><b>{winRate === null ? '—' : `${winRate}%`}</b><span className="fin-delta">{wonN} won · {lostN} lost</span></div>
       </div>
 
-      {due.length > 0 && (
-        <div className="card pl-follow">
-          <div className="card-label">Due today</div>
-          {due.map(l => (
-            <div key={l.id} className="pl-follow-row">
-              <button className="pl-follow-main" onClick={() => setSel(l.id)}>
-                <span className="pl-follow-name">{l.businessName}</span>
-                <span className="pl-follow-meta">{l.nextAction || 'Follow up'}{daysTo(l.nextActionDate) < 0 ? ` · ${-daysTo(l.nextActionDate)}d late` : ' · today'}</span>
-              </button>
-              {l.phone && <a className="wa-btn" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer"><Icons.whatsapp size={13}/> WhatsApp</a>}
-              <button className="btn-primary pl-done" onClick={() => markContacted(l)} title="Logs the contact and books a follow-up in 3 days">✓ Done</button>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Steps due are worked in Sales → Today, one list for everything due. */}
 
       <div className="pl-board">
         {STAGES.map(st => {
@@ -2896,10 +2957,32 @@ function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd,
                 <b>{st.label}</b><i>{col.length}</i>
                 <span className="mono pl-col-sum">{J(col.reduce((s, l) => s + (Number(l.value) || 0), 0))}</span>
               </div>
-              {col.length === 0 ? <div className="pl-empty">—</div> : col.map(l => <Card key={l.id} l={l}/>)}
+              {col.length === 0 ? <div className="pl-empty">—</div> : (openCols[st.id] || ql ? col : col.slice(0, 8)).map(l => <Card key={l.id} l={l}/>)}
+              {col.length > 8 && !ql && <button className="pl-more" onClick={() => setOpenCols(o => ({ ...o, [st.id]: !o[st.id] }))}>{openCols[st.id] ? 'Show fewer' : `Show all ${col.length}`}</button>}
             </div>
           );
         })}
+      </div>
+
+      <div className="card pl-refs">
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.6rem' }}>
+          <div className="card-label" style={{ margin: 0 }}>Introductions</div>
+          <a className="wa-btn" href={`https://wa.me/?text=${encodeURIComponent(ASK_INTRO)}`} target="_blank" rel="noopener noreferrer" title="Opens WhatsApp so you can pick who to ask"><Icons.whatsapp size={13}/> Ask someone for an intro</a>
+        </div>
+        {referrers.length === 0 ? (
+          <p className="goal-hint" style={{ marginTop: '0.6rem' }}>A warm introduction gets answered far more often than a cold message. Ask family, church, school and every client who they know that runs a business, and offer 10% of the first payment. Put their name in a deal's "Referred by" and the fee is tracked here.</p>
+        ) : (
+          <div className="pl-ref-list">
+            {referrers.map(r => (
+              <div key={r.name} className="pl-ref">
+                <b>{r.name}</b>
+                <span>{r.leads.length} introduced · {r.won} won</span>
+                <span className="mono">{r.owed ? <em className="bad">owe {J(r.owed)}</em> : r.paid ? `paid ${J(r.paid)}` : 'nothing owed yet'}</span>
+                <span className="pl-ref-deals">{r.leads.map(l => <button key={l.id} className="link-btn" onClick={() => setSel(l.id)}>{l.businessName}</button>)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {(won.length > 0 || lost.length > 0) && (
@@ -2924,6 +3007,7 @@ function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd,
           onClose={() => setSel(null)} onEdit={() => setForm(current)} onUpdate={d => onUpdate(current.id, d)} log={(t, x) => log(current, t, x)}
           onStage={st => setStage(current, st)} onContacted={() => markContacted(current)} invoiceApi={invoiceApi}
           onPayment={() => setPayForm(current)} onNav={onNav}
+          onNotNow={() => notNow(current)} onNoWhatsApp={() => noWhatsApp(current)} referralFee={feeOf(current)} onPayReferral={() => payReferral(current)}
           onTask={() => onAddTask({ title: `${current.businessName} · ${current.nextAction || 'Follow up'}`, note: '', leadId: current.id, addedDate: current.nextActionDate && current.nextActionDate > todayStr ? current.nextActionDate : todayStr })}
           onLost={async () => {
             const reason = window.prompt(`Why was ${current.businessName} lost? (optional)`, '');
@@ -2939,7 +3023,7 @@ function Pipeline({ leads, finances, invoices = [], todos = [], todayStr, onAdd,
   );
 }
 
-function DealPanel({ l, finances, docs, task, todayStr, onClose, onEdit, onUpdate, log, onStage, onContacted, onTask, onLost, onDelete, onPayment, invoiceApi, onNav }) {
+function DealPanel({ l, finances, docs, task, todayStr, onClose, onEdit, onUpdate, log, onStage, onContacted, onTask, onLost, onDelete, onPayment, invoiceApi, onNav, onNotNow, onNoWhatsApp, referralFee = 0, onPayReferral }) {
   const [note, setNote] = useState('');
   const [step, setStep] = useState({ nextAction: l.nextAction || '', nextActionDate: l.nextActionDate || '' });
   useEffect(() => setStep({ nextAction: l.nextAction || '', nextActionDate: l.nextActionDate || '' }), [l.id, l.nextAction, l.nextActionDate]);
@@ -2965,8 +3049,9 @@ function DealPanel({ l, finances, docs, task, todayStr, onClose, onEdit, onUpdat
         </div>
 
         <div className="pl-contact">
-          {l.phone && <a className="wa-btn" href={waHref(l.phone, opener)} target="_blank" rel="noopener noreferrer"><Icons.whatsapp size={13}/> WhatsApp</a>}
-          {l.phone && <a className="wa-btn ghost" href={`tel:+${waDigits(l.phone)}`}><Icons.phone size={13}/> Call</a>}
+          {l.phone && phoneKind(l.phone, l) !== 'landline' && <a className="wa-btn" href={waHref(l.phone, opener)} target="_blank" rel="noopener noreferrer"><Icons.whatsapp size={13}/> WhatsApp</a>}
+          {l.phone && <a className={`wa-btn ${phoneKind(l.phone, l) === 'landline' ? '' : 'ghost'}`} href={`tel:+${waDigits(l.phone)}`}><Icons.phone size={13}/> Call{phoneKind(l.phone, l) === 'landline' ? ' (landline)' : ''}</a>}
+          {l.phone && phoneKind(l.phone, l) !== 'landline' && <button className="link-btn" onClick={onNoWhatsApp} title="Marks the number as a landline and books a call">Not on WhatsApp?</button>}
           {l.websiteUrl && /^https?:|\./.test(l.websiteUrl) && l.websiteUrl !== 'None' && <a className="wa-btn ghost" href={fullUrl(l.websiteUrl)} target="_blank" rel="noopener noreferrer">Website</a>}
           {l.lastContacted && <span className="pl-last">last contact {fmtDate(l.lastContacted, { month: 'short', day: 'numeric' })}</span>}
         </div>
@@ -2987,6 +3072,7 @@ function DealPanel({ l, finances, docs, task, todayStr, onClose, onEdit, onUpdat
             <div className="pl-step-acts">
               {stepChanged && <button className="btn-primary" onClick={() => onUpdate(step)}>Save step</button>}
               <button className="btn-ghost" onClick={onContacted}>✓ Done, follow up in 3 days</button>
+              <button className="btn-ghost" onClick={onNotNow} title="Keeps the deal and books a check-back in 60 days">Not now · check back in 60 days</button>
               {task ? <button className="btn-ghost" onClick={() => onNav('todos')}>In tasks for {task.addedDate === todayStr ? 'today' : fmtDate(task.addedDate, { weekday: 'short' })} ›</button>
                 : <button className="btn-ghost" onClick={onTask} disabled={!l.nextAction}>Add to tasks</button>}
             </div>
@@ -2997,6 +3083,18 @@ function DealPanel({ l, finances, docs, task, todayStr, onClose, onEdit, onUpdat
           <section className="pl-sec">
             <div className="inv-sec">What they need</div>
             <p className="pl-notes">{l.notes}</p>
+          </section>
+        )}
+
+        {l.referredBy && (
+          <section className="pl-sec">
+            <div className="inv-sec">Introduced by</div>
+            <div className="pl-ref-row">
+              <span><b>{l.referredBy}</b> · {Number(l.referralPct) || 10}% of the first payment</span>
+              {l.referralPaidOn ? <span className="good">Paid {J(l.referralPaidAmount)} on {fmtDate(l.referralPaidOn, { month: 'short', day: 'numeric' })}</span>
+                : referralFee ? <button className="btn-primary" onClick={onPayReferral}>Paid them {J(referralFee)}</button>
+                : <span className="goal-hint">due once {l.businessName} pays</span>}
+            </div>
           </section>
         )}
 
@@ -3053,7 +3151,7 @@ function LeadModal({data,onSave,onClose}) {
     businessSize:'Small', status:'New', value:'', retainerAmount:'',
     retainerDueDay:'', priority:'medium',
     notes:'', nextAction:'First contact', nextActionDate:localDateStr(),
-    outreachDraft:'', ...data
+    outreachDraft:'', referredBy:'', referralPct:'', ...data
   });
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
   return (
@@ -3080,6 +3178,10 @@ function LeadModal({data,onSave,onClose}) {
         <Field label="Country"><input className="input" value={f.country} onChange={e=>s('country',e.target.value)} placeholder="Jamaica"/></Field>
       </div>
       <Field label="Website"><input className="input" value={f.websiteUrl} onChange={e=>s('websiteUrl',e.target.value)} placeholder="https://..."/></Field>
+      <div className="grid-2">
+        <Field label="Referred by"><input className="input" value={f.referredBy||''} onChange={e=>s('referredBy',e.target.value)} placeholder="Who introduced them"/></Field>
+        <Field label="Their fee (% of first payment)"><input className="input" type="number" value={f.referralPct||''} onChange={e=>s('referralPct',e.target.value)} placeholder="10"/></Field>
+      </div>
       <div className="grid-2">
         <Field label="Status">
           <select className="input" value={f.status} onChange={e=>s('status',e.target.value)}>
@@ -6437,7 +6539,7 @@ function ProductModal({ client, onSave, onClose }) {
 }
 
 // ─── JAXON DASHBOARD ──────────────────────────────────────────────────────────
-function JaxonDashboard({leadSearches = [],queue,logs,briefings,todayStr,onApprove,onReject,onApproveSend}) {
+function JaxonDashboard({leadSearches = [],queue,logs,briefings,todayStr,onApprove,onReject}) {
   const leadPager = usePager(6);
   // Leads arrive as one search a day. Everything a search found is shown together.
   const pendingLeads = queue.filter(q => q.status === 'pending' && q.action === 'ADD_LEAD');
@@ -6462,11 +6564,12 @@ function JaxonDashboard({leadSearches = [],queue,logs,briefings,todayStr,onAppro
           {[{label:'Pending',value:pending.length,color:'var(--bolt)',glow:'rgba(var(--p3),0.5)'},{label:'Approved',value:approved.length,color:'var(--valley)',glow:'rgba(26,219,138,0.4)'},{label:'Executed',value:executed.length,color:'var(--steel)',glow:'rgba(var(--p4),0.4)'}].map(s=>(<div key={s.label}><div style={{fontFamily:'var(--fe)',fontSize:'26px',fontWeight:700,color:s.color,lineHeight:1,textShadow:`0 0 16px ${s.glow}`}}>{s.value}</div><div style={{fontFamily:'var(--fm)',fontSize:'8px',letterSpacing:'0.15em',textTransform:'uppercase',color:'var(--mist-3)',marginTop:2}}>{s.label}</div></div>))}
         </div>
       </div>
-      {todayBriefing&&(<div className="fade-in" style={{position:'relative',overflow:'hidden',background:'linear-gradient(135deg,rgba(var(--p6),0.12),rgba(var(--b2),0.8))',border:'1px solid rgba(var(--p3),0.2)',borderLeft:'3px solid var(--bolt)',borderRadius:10,padding:'1.125rem'}}><div style={{display:'flex',alignItems:'center',gap:'0.5rem',marginBottom:'0.625rem'}}><div style={{width:6,height:6,borderRadius:'50%',background:'var(--bolt)',boxShadow:'0 0 8px rgba(var(--p3),0.8)',animation:'blink 1.5s ease-in-out infinite'}}/><span style={{fontFamily:'var(--fm)',fontSize:'8px',letterSpacing:'0.25em',textTransform:'uppercase',color:'var(--bolt-lt)',opacity:0.8}}>Morning Briefing — {todayStr}</span></div><div style={{fontSize:'13px',lineHeight:'1.75',color:'var(--mist-1)',whiteSpace:'pre-line',fontWeight:300}}>{todayBriefing.content}</div></div>)}
+      {todayBriefing&&(<div className="fade-in" style={{position:'relative',overflow:'hidden',background:'linear-gradient(135deg,rgba(var(--p6),0.12),rgba(var(--b2),0.8))',border:'1px solid rgba(var(--p3),0.2)',borderLeft:'3px solid var(--bolt)',borderRadius:10,padding:'1.125rem'}}><div style={{display:'flex',alignItems:'center',gap:'0.5rem',marginBottom:'0.625rem'}}><div style={{width:6,height:6,borderRadius:'50%',background:'var(--bolt)',boxShadow:'0 0 8px rgba(var(--p3),0.8)',animation:'blink 1.5s ease-in-out infinite'}}/><span style={{fontFamily:'var(--fm)',fontSize:'8px',letterSpacing:'0.25em',textTransform:'uppercase',color:'var(--bolt-lt)',opacity:0.8}}>Morning Briefing — {todayStr}</span></div><Brief text={todayBriefing.content}/></div>)}
       <div style={{display:'flex',gap:'2px',background:'rgba(var(--b2),0.6)',border:'1px solid rgba(var(--p3),0.08)',borderRadius:8,padding:3}}>
         {[{id:'queue',label:'Queue',count:pending.length},{id:'approved',label:'Approved',count:approved.length},{id:'log',label:'Log',count:null},{id:'research',label:'Research',count:null}].map(t=>(<button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,padding:'0.4rem 0.5rem',border:'none',background:tab===t.id?'rgba(var(--p4),0.15)':'none',borderRadius:5,cursor:'pointer',fontFamily:'var(--fs)',fontSize:'11.5px',fontWeight:400,color:tab===t.id?'var(--bolt-lt)':'var(--mist-3)',transition:'all 0.2s',display:'flex',alignItems:'center',justifyContent:'center',gap:'0.375rem'}}>{t.label}{t.count!==null&&<span style={{fontFamily:'var(--fm)',fontSize:'9px',background:t.count>0&&tab===t.id?'rgba(var(--p3),0.2)':'rgba(255,255,255,0.06)',color:t.count>0&&tab===t.id?'var(--bolt)':'var(--mist-3)',borderRadius:99,padding:'0.1rem 0.45rem',border:t.count>0&&tab===t.id?'1px solid rgba(var(--p3),0.3)':'1px solid transparent'}}>{t.count}</span>}</button>))}
       </div>
       {tab==='queue'&&(<>
+        <div className="card jx-search-note"><b>Sending happens in Sales → Today.</b> Here you review what JAXON found: approve a lead to file it as New in Deals, or reject it. Approved and researched leads come up in Today with their message ready.</div>
         <div className="card jx-search-note">
           <b>One lead search a day.</b> JAXON looks once, after 8 AM, and files everything it finds under that search.
           <span className={todaySearch?.status === 'failed' ? 'bad' : todaySearch?.status === 'done' ? 'good' : ''}> Today: {todaySearch ? (todaySearch.status === 'done' ? `done, ${todaySearch.found ?? 0} found` : todaySearch.status === 'failed' ? `failed${(todaySearch.attempts || 1) < 2 ? ', it will try once more' : ' twice, so it stops until tomorrow'}` : 'running now') : 'not run yet'}.</span>
@@ -6489,7 +6592,6 @@ function JaxonDashboard({leadSearches = [],queue,logs,briefings,todayStr,onAppro
                   </div>
                   <span className="row-gap">
                     <span className={`tk-due ${item.priority === 'high' ? 'soon' : ''}`}>{item.priority}</span>
-                    {item.data?.phone && item.data?.outreachDraft && <button className="btn-primary tk-carry" title="Adds them to the pipeline as contacted and opens WhatsApp with this message. You press Send." onClick={() => onApproveSend(item)}><Icons.whatsapp size={12}/> Approve &amp; WhatsApp</button>}
                     <button className="btn-ghost tk-carry" onClick={() => onApprove(item.id)}>Approve</button>
                     <button className="btn-ghost tk-carry" onClick={() => onReject(item.id)}>Reject</button>
                   </span>
@@ -6512,7 +6614,7 @@ function JaxonDashboard({leadSearches = [],queue,logs,briefings,todayStr,onAppro
         <div className="list">{pending.filter(q=>q.action!=='ADD_LEAD').map(item=>{const ps=PS[item.priority]||PS.low;return(<div key={item.id} className="fade-in" style={{background:'rgba(var(--b1),0.85)',border:'1px solid rgba(var(--p3),0.08)',borderLeft:`3px solid ${ps.color}`,borderRadius:12,padding:'1rem',backdropFilter:'blur(8px)'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'0.625rem'}}><div style={{fontFamily:'var(--fm)',fontSize:'9.5px',fontWeight:500,color:'var(--bolt-lt)',letterSpacing:'0.08em'}}>{AL[item.action]||item.action}</div><div style={{fontFamily:'var(--fm)',fontSize:'8px',fontWeight:400,color:ps.color,background:ps.bg,border:`1px solid ${ps.border}`,borderRadius:99,padding:'0.15rem 0.5rem',textTransform:'uppercase',letterSpacing:'0.08em'}}>{item.priority}</div></div>{item.data?.businessName&&<div style={{fontFamily:'var(--fe)',fontSize:'18px',fontWeight:600,letterSpacing:'0.01em',marginBottom:'0.375rem',color:'var(--mist-0)'}}>{item.data.businessName}</div>}<div style={{fontSize:'12.5px',fontWeight:300,color:'var(--mist-2)',lineHeight:1.65,marginBottom:'0.75rem'}}><span style={{fontFamily:'var(--fm)',fontSize:'8.5px',color:'var(--bolt)',opacity:0.7,letterSpacing:'0.1em',marginRight:'0.5rem'}}>JAXON</span>{item.reasoning}</div>{item.data?.outreachDraft&&<div style={{background:'rgba(var(--p6),0.1)',borderLeft:'2px solid rgba(var(--p4),0.4)',borderRadius:'0 6px 6px 0',padding:'0.625rem 0.75rem',marginBottom:'0.75rem'}}><div style={{fontFamily:'var(--fm)',fontSize:'8px',fontWeight:400,color:'var(--bolt-4)',letterSpacing:'0.2em',textTransform:'uppercase',marginBottom:6,opacity:0.8}}>Draft Message</div><div style={{fontSize:'12px',fontWeight:300,color:'var(--mist-1)',lineHeight:1.6}}>{item.data.outreachDraft}</div></div>}<div style={{display:'flex',gap:'0.5rem'}}><button style={{flex:1,padding:'0.55rem',border:'1.5px solid var(--bolt-3)',background:'rgba(var(--p6),0.15)',borderRadius:6,cursor:'pointer',fontFamily:'var(--fs)',fontSize:'12.5px',fontWeight:600,color:'var(--bolt-lt)'}} onClick={()=>onApprove(item.id)}>✓ Approve</button><button style={{flex:1,padding:'0.55rem',border:'1px solid rgba(255,90,54,0.2)',background:'rgba(255,90,54,0.05)',borderRadius:6,cursor:'pointer',fontFamily:'var(--fs)',fontSize:'12.5px',fontWeight:400,color:'#ff5a36'}} onClick={()=>onReject(item.id)}>✕ Reject</button></div></div>);})}</div>
       ))}
       {tab==='approved'&&(<div className="list">{approved.length===0?<div style={{textAlign:'center',padding:'2.5rem 1rem'}}><div style={{fontFamily:'var(--fe)',fontSize:'16px',fontWeight:400,color:'var(--mist-3)',fontStyle:'italic'}}>Nothing approved yet</div></div>:approved.map(item=>(<div key={item.id} className="fade-in" style={{background:'rgba(var(--p6),0.07)',border:'1px solid rgba(var(--p4),0.15)',borderRadius:10,padding:'0.875rem 1rem',display:'flex',alignItems:'center',gap:'0.75rem'}}><div style={{width:8,height:8,borderRadius:'50%',background:'#1adb8a',boxShadow:'0 0 8px rgba(26,219,138,0.6)',flexShrink:0}}/><div><div style={{fontFamily:'var(--fm)',fontSize:'8.5px',fontWeight:300,color:'#1adb8a',letterSpacing:'0.12em',textTransform:'uppercase',marginBottom:2}}>Approved — executes next run</div><div style={{fontSize:'13.5px',fontWeight:400,color:'var(--mist-1)'}}>{AL[item.action]} — {item.data?.businessName||item.action}</div></div></div>))}</div>)}
-      {tab==='log'&&(!latestLog?<div style={{textAlign:'center',padding:'3rem 1rem'}}><div style={{fontFamily:'var(--fe)',fontSize:'18px',fontWeight:400,fontStyle:'italic',color:'var(--mist-3)'}}>First log at midnight</div></div>:(<div className="fade-in" style={{background:'rgba(var(--b2),0.7)',border:'1px solid rgba(var(--p4),0.15)',borderTop:'2px solid var(--bolt-3)',borderRadius:12,padding:'1.125rem'}}><div style={{fontFamily:'var(--fe)',fontSize:'16px',fontWeight:600,color:'var(--bolt-lt)',marginBottom:'0.875rem'}}>Daily Log — {latestLog.date}</div>{latestLog.stats&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'0.5rem',marginBottom:'1rem'}}>{[{l:'Queued',v:latestLog.stats.actionsQueued,c:'var(--bolt)',g:'rgba(var(--p3),0.5)'},{l:'Approved',v:latestLog.stats.approved,c:'#1adb8a',g:'rgba(26,219,138,0.5)'},{l:'Rejected',v:latestLog.stats.rejected,c:'#ff5a36',g:'rgba(255,90,54,0.5)'}].map(s=>(<div key={s.l} style={{background:'rgba(0,0,0,0.3)',borderRadius:8,padding:'0.625rem',textAlign:'center',border:'1px solid rgba(var(--p3),0.06)'}}><div style={{fontFamily:'var(--fe)',fontSize:'24px',fontWeight:700,color:s.c,lineHeight:1,textShadow:`0 0 14px ${s.g}`}}>{s.v}</div><div style={{fontFamily:'var(--fm)',fontSize:'8px',fontWeight:300,color:'var(--mist-3)',letterSpacing:'0.15em',textTransform:'uppercase',marginTop:3}}>{s.l}</div></div>))}</div>}<div style={{fontSize:'13px',fontWeight:300,lineHeight:1.8,color:'var(--mist-1)',whiteSpace:'pre-line'}}>{latestLog.content}</div></div>))}
+      {tab==='log'&&(!latestLog?<div style={{textAlign:'center',padding:'3rem 1rem'}}><div style={{fontFamily:'var(--fe)',fontSize:'18px',fontWeight:400,fontStyle:'italic',color:'var(--mist-3)'}}>First log at midnight</div></div>:(<div className="fade-in" style={{background:'rgba(var(--b2),0.7)',border:'1px solid rgba(var(--p4),0.15)',borderTop:'2px solid var(--bolt-3)',borderRadius:12,padding:'1.125rem'}}><div style={{fontFamily:'var(--fe)',fontSize:'16px',fontWeight:600,color:'var(--bolt-lt)',marginBottom:'0.875rem'}}>Daily Log — {latestLog.date}</div>{latestLog.stats&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'0.5rem',marginBottom:'1rem'}}>{[{l:'Queued',v:latestLog.stats.actionsQueued,c:'var(--bolt)',g:'rgba(var(--p3),0.5)'},{l:'Approved',v:latestLog.stats.approved,c:'#1adb8a',g:'rgba(26,219,138,0.5)'},{l:'Rejected',v:latestLog.stats.rejected,c:'#ff5a36',g:'rgba(255,90,54,0.5)'}].map(s=>(<div key={s.l} style={{background:'rgba(0,0,0,0.3)',borderRadius:8,padding:'0.625rem',textAlign:'center',border:'1px solid rgba(var(--p3),0.06)'}}><div style={{fontFamily:'var(--fe)',fontSize:'24px',fontWeight:700,color:s.c,lineHeight:1,textShadow:`0 0 14px ${s.g}`}}>{s.v}</div><div style={{fontFamily:'var(--fm)',fontSize:'8px',fontWeight:300,color:'var(--mist-3)',letterSpacing:'0.15em',textTransform:'uppercase',marginTop:3}}>{s.l}</div></div>))}</div>}<Brief text={latestLog.content}/></div>))}
       {tab==='research'&&<ResearchLauncher/>}
     </div>
   );
@@ -6595,7 +6697,7 @@ function JaxonFloat({leads,habits,finances,goals,todos,schedule,totalIncome,tota
         </div>
         <div className="chat-msgs">
           {messages.length===0&&(<div style={{padding:'1rem 0'}}><div style={{fontFamily:'var(--fe)',fontSize:'15px',color:'var(--bolt-lt)',marginBottom:'0.5rem'}}>How can I help?</div><div style={{fontSize:'12px',fontWeight:300,color:'var(--mist-2)',lineHeight:1.6}}>Ask me anything about your business, leads, finances or strategy.</div></div>)}
-          {messages.map((m,i)=>(<div key={i} className={`chat-msg ${m.role}`}>{m.role==='assistant'&&<div className="chat-msg-av"><Icons.bolt size={9}/></div>}<div className={`chat-bubble ${m.role}`}>{m.content}</div></div>))}
+          {messages.map((m,i)=>(<div key={i} className={`chat-msg ${m.role}`}>{m.role==='assistant'&&<div className="chat-msg-av"><Icons.bolt size={9}/></div>}<div className={`chat-bubble ${m.role}`}>{m.role==='assistant'?<Brief text={m.content} className="tight"/>:m.content}</div></div>))}
           {loading&&<div className="chat-msg assistant"><div className="chat-msg-av"><Icons.bolt size={9}/></div><div className="chat-bubble assistant"><div className="chat-typing"><span/><span/><span/></div></div></div>}
           <div ref={bottomRef}/>
         </div>
