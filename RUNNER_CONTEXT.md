@@ -46,7 +46,8 @@ wave 3, `SOLD_OUT_MAX_MS` 14 h). Read these from the Runner folder through
 | `walletTx` | `type` (order_reserve, order_charge, order_payment, order_release, order_refund, order_refund_card, topup_card, late_payment_credit, admin_adjust), `amountJmd`, `orderId`, `note`, `createdAt` |
 | `floatTx`, `storeFloats/{storeId}`, `dashers/{uid}.floatJmd` | Store and runner floats; negative store float = owed to the store |
 | `stores` | `isOpen`, `hours`, `model`, `colorNo`, `estimatedTime`, `offersPickup`, `pickupPointId` |
-| `users` | `role` (student, dasher, store, admin), `dasherStatus` (pending, verified, rejected), `isActive`, `storeId` (store logins), `pushToken` (presence only) |
+| `users` | `role` (student, dasher, store, admin), `dasherStatus` (pending, verified, rejected), `isActive`, `storeId` (store logins), `pushToken` (presence only); for the Sign-ups tab (`src/Signups.js`, `ops.js signups()`): `name`, `createdAt`, `university`, `referredBy` (invite code), `signupSource` (link tag or app, since 24 Nov 2026: Runner `services/signupSource.ts`), `signupVia` (web, pwa, android, ios), `signupMethod` (email, google) |
+| `wallets` (sign-ups) | `referralCode` (to find who an invite code belongs to), `launchCode`, `confirmedSpendJmd`, `referralsJoined` |
 | `dashers` | `isOnline`, `activeOrderId(s)`, `lastSeenAt`, `offlineReason` |
 | `publicStats/app` | `onlineDashers` |
 | `launchCodes/{code}` | `createdAt`, `usedAt` (also `usedBy`, `usedByName`: not read). 100 at most; each gives 1 free delivery once (3 before 9 Nov 2026) |

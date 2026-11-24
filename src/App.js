@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { db, auth } from './firebase';
 import { LANGS, setLanguage, localeOf } from './i18n';
 import RunnerControl, { RunnerWatch } from './RunnerControl';
+import { SignupWatch } from './Signups';
 import BackupPanel from './BackupPanel';
 import { backupDocument } from './backupDoc';
 import { PARTS } from './runnerParts';
@@ -1778,7 +1779,7 @@ function App() {
   const [backupOpen, setBackupOpen] = useState(false);
   const makeBackup = async (auto = false) => {
     if (!DESKTOP?.backup) return { ok: false, error: 'Backups only work in the Mac app' };
-    const collections = { invoices, leads, habits, schedule, finances, goals, todos, journal, budgets, timers, courses, settings, debts, ventures, venture_items: ventureItems, venture_services: ventureServices_, venture_checks: ventureChecks, service_rounds: serviceRounds, control_ticks: controlTicks };
+    const collections = { invoices, leads, habits, schedule, finances, goals, todos, journal, budgets, timers, courses, settings, debts, ventures, venture_items: ventureItems, venture_services: ventureServices_, venture_checks: ventureChecks, service_rounds: serviceRounds, control_ticks: controlTicks, walk };
     const exportedAt = new Date().toISOString();
     let runnerLocal = null; try { runnerLocal = JSON.parse(localStorage.getItem('jc_runner_local')) || null; } catch {}
     const data = JSON.parse(JSON.stringify({ app: 'JCommerce Console', exportedAt, collections, runnerControlRoom: runnerLocal, runnerParts: PARTS, xp: { xp, level, ledger } }));
@@ -2029,6 +2030,12 @@ function App() {
     setToasts(t => [...t.slice(-2), { id, text, tone }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 2800);
   };
+  // A save the server refused (Walk reports these; see WalkSection.js)
+  useEffect(() => {
+    const on = e => toast(`Couldn't save ${e.detail || 'that'}. It is kept on this Mac; try again.`, 'bad');
+    window.addEventListener('jc-save-failed', on);
+    return () => window.removeEventListener('jc-save-failed', on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Every XP change floats up from the XP chip, so wins and losses are felt
   const prevXp = useRef(null);
   useEffect(() => {
@@ -2141,6 +2148,7 @@ function App() {
       </header>
       {live && <Petals/>}
       {DESKTOP?.venture?.ops && <RunnerWatch api={DESKTOP.venture} notify={RUNNER_NOTIFY}/>}
+      {DESKTOP?.venture?.signups && <SignupWatch api={DESKTOP.venture} notify={RUNNER_NOTIFY}/>}
       <StatusBar onNav={setTab} items={(() => {
         const out = [], days = d => Math.round((parseLocal(d) - parseLocal(todayStr)) / 864e5), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
         ventures.filter(v => v.launchDate && v.stage !== 'Paused').forEach(v => {
@@ -7000,8 +7008,8 @@ function InvoiceEditor({ data, invoices, leads, finances, profile, todayStr, onS
   const preview = invoiceHtml(inv, { paid: inv.id ? invoicePaid(inv, finances) : 0, payments: inv.id ? invoicePayments(inv, finances) : [] });
 
   return (
-    <div className="modal-overlay inv-overlay" onClick={onClose}>
-      <div className="inv-editor" onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay inv-overlay" onClick={e => { if (!e.currentTarget.dataset.typed || window.confirm('Close without saving? What you typed in this document will be lost.')) onClose(); }}>
+      <div className="inv-editor" onClick={e => e.stopPropagation()} onInput={e => { e.currentTarget.parentElement.dataset.typed = '1'; }}>
         <div className="inv-form">
           <div className="modal-head">
             <div className="inv-head-title">{isNew ? `New ${INV_KINDS[inv.kind].title.toLowerCase()}` : `${INV_KINDS[inv.kind].title} ${inv.number}`}</div>
@@ -9001,10 +9009,13 @@ function Pager({ pg, noun = 'rows' }) {
   );
 }
 
+// Clicking outside a form you've typed in asks first, so a stray click can't throw the typing away
 function Modal({title,onClose,children}) {
+  const typed = useRef(false);
+  const outside = () => { if (!typed.current || window.confirm('Close without saving? What you typed in this form will be lost.')) onClose(); };
   return(
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={e=>e.stopPropagation()}>
+    <div className="modal-overlay" onClick={outside}>
+      <div className="modal" onClick={e=>e.stopPropagation()} onInput={() => { typed.current = true; }}>
         <div className="modal-handle"/>
         <div className="modal-head">
           <div style={{fontFamily:'var(--fe)',fontSize:'17px',fontWeight:600,letterSpacing:'0.01em'}}>{title}</div>

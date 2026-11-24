@@ -708,4 +708,55 @@ async function ownerAction(project, cliToken, body = {}) {
   }
 }
 
-module.exports = { ops, ownerAction, findOrder, desk, findUser, snapshot, dayStart, sharedLists, FAST_MS };
+// ── Sign-ups ──────────────────────────────────────────────────────────────
+// New accounts and how each arrived (Runner: services/signupSource.ts and
+// users.referredBy). Reads each one's name, role, campus, the tag of the link
+// or app they came from, where the account was made and email or Google; who
+// invited them (first name, from the inviter's own profile); and from their
+// wallet whether they used a launch card and have a confirmed order. No email,
+// phone or WhatsApp number. The console asks every minute for anything newer
+// than the last one it saw (usually nothing: one read), and for the whole list
+// when the Sign-ups tab is open.
+const SIGNUP_FIELDS = ['name', 'role', 'createdAt', 'university', 'referredBy', 'signupSource', 'signupVia', 'signupMethod', 'dasherStatus', 'isActive'];
+async function signups(project, cliToken, { since = 0, days = 30, limit = 300 } = {}) {
+  if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
+  const run = async token => {
+    const from = since > 0 ? since : Date.now() - Math.min(90, Math.max(1, days)) * 86400000;
+    const r = await query(project, token, { collectionId: 'users', where: cmp('createdAt', since > 0 ? 'GREATER_THAN' : 'GREATER_THAN_OR_EQUAL', num(Math.round(from))), orderBy: 'createdAt', fields: SIGNUP_FIELDS, limit: Math.min(500, limit) });
+    const rows = r.rows.filter(u => u.role === 'student' || u.role === 'dasher');
+    // Who invited them: an invite code belongs to a student's wallet or an admin's referral stats
+    const codes = [...new Set(rows.map(u => u.referredBy).filter(c => typeof c === 'string' && /^[A-Z0-9]{6}$/.test(c)))];
+    const owners = {};
+    for (let i = 0; i < codes.length; i += 30) {
+      const chunk = codes.slice(i, i + 30);
+      const [w, a] = await Promise.all([
+        query(project, token, { collectionId: 'wallets', where: cmp('referralCode', 'IN', oneOf(chunk)), fields: ['referralCode'], limit: 30 }).catch(e => { if (e.code === 401) throw e; return { rows: [] }; }),
+        query(project, token, { collectionId: 'adminReferralStats', where: cmp('code', 'IN', oneOf(chunk)), fields: ['code'], limit: 30 }).catch(e => { if (e.code === 401) throw e; return { rows: [] }; }),
+      ]);
+      w.rows.forEach(x => { owners[x.referralCode] = { uid: x.id, admin: false }; });
+      a.rows.forEach(x => { owners[x.code] = { uid: x.id, admin: true }; });
+    }
+    const ownerUids = [...new Set(Object.values(owners).map(o => o.uid))];
+    const [names, wallets] = await Promise.all([
+      batchGet(project, token, ownerUids.map(u => `users/${u}`), ['name', 'role']),
+      batchGet(project, token, rows.slice(0, 300).map(u => `wallets/${u.id}`), ['launchCode', 'confirmedSpendJmd', 'referralsJoined']),
+    ]);
+    const first = n => String(n || '').trim().split(/\s+/)[0].slice(0, 40);
+    return { ok: true, at: Date.now(), hitLimit: r.hitLimit, rows: rows.map(u => {
+      const o = owners[u.referredBy], w = wallets[u.id] || {};
+      return { id: u.id, name: String(u.name || '').slice(0, 80), role: u.role, createdAt: Number(u.createdAt) || 0, university: String(u.university || '').slice(0, 80),
+        source: typeof u.signupSource === 'string' ? u.signupSource : '', via: u.signupVia || '', method: u.signupMethod || '', inviteCode: u.referredBy || '',
+        invitedBy: o ? first(names[o.uid]?.name) || 'someone' : '', invitedByAdmin: !!o?.admin, invitedByRole: o ? names[o.uid]?.role || '' : '',
+        launchCard: !!w.launchCode, ordered: Number(w.confirmedSpendJmd) > 0, invited: Number(w.referralsJoined) || 0,
+        pending: u.role === 'dasher' && u.dasherStatus === 'pending', active: u.isActive !== false };
+    }) };
+  };
+  try {
+    const token = await cliToken(false);
+    if (!token) return { ok: false, error: 'This Mac\'s Firebase sign-in has run out.' };
+    try { return await run(token); }
+    catch (e) { if (e.code !== 401) throw e; return await run(await cliToken(true)); }
+  } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
+}
+
+module.exports = { ops, ownerAction, findOrder, desk, findUser, signups, snapshot, dayStart, sharedLists, FAST_MS };

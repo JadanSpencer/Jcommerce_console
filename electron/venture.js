@@ -11,7 +11,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const os = require('os');
 const dns = require('dns').promises;
-const { ops, ownerAction, findOrder, desk, findUser } = require('./ops');
+const { ops, ownerAction, findOrder, desk, findUser, signups } = require('./ops');
 
 const SHELL = '/bin/zsh'; // login shell, so npm/firebase are on PATH when launched from Finder
 
@@ -317,6 +317,7 @@ function register(getWindow) {
   // The order desk (every open order) and the superadmin coin lookup
   ipcMain.handle('venture:desk', (_e, { project } = {}) => desk(project, cliToken));
   ipcMain.handle('venture:findUser', (_e, { project, text } = {}) => findUser(project, cliToken, text));
+  ipcMain.handle('venture:signups', (_e, { project, opts } = {}) => signups(project, cliToken, opts));
   ipcMain.handle('venture:pick', async () => {
     const r = await dialog.showOpenDialog(getWindow(), { properties: ['openDirectory'], message: 'Choose the project folder' });
     return r.canceled ? null : r.filePaths[0];

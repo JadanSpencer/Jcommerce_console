@@ -11,6 +11,7 @@ import { judgeRunner, ago, J, plural, jmDate, jmTime, periodKey, ROUTINES, CANCE
 import { BASICS, PLACES, OTHER_SCREENS, GROUPS, HOWTO } from './runnerGuide';
 import { PARTS, CHECKED, partsQuestions } from './runnerParts';
 import OrderDesk, { LAUNCH_DAY, daysTo } from './OrderDesk';
+import Signups from './Signups';
 import './RunnerControl.css';
 
 // Speed panel: seconds with one decimal, and a colour for good / so-so / slow
@@ -540,7 +541,7 @@ function Trading({ T, launchDate }) {
   </>);
 }
 
-const TABS = [['desk', 'Order desk'], ['now', 'Now'], ['guide', 'How to'], ['trading', 'Trading'], ['money', 'Money'], ['people', 'People'], ['cash', 'Cash & referrals'], ['running', 'Is it running'], ['handbook', 'Handbook']];
+const TABS = [['desk', 'Order desk'], ['now', 'Now'], ['signups', 'Sign-ups'], ['guide', 'How to'], ['trading', 'Trading'], ['money', 'Money'], ['people', 'People'], ['cash', 'Cash & referrals'], ['running', 'Is it running'], ['handbook', 'Handbook']];
 
 // ── Cash & referrals (Runner's confirmed orders) ────────────────────────────
 // Cash a runner collected on cash deliveries and handed to you: recorded on
@@ -793,6 +794,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
 
       {tab === 'desk' && <OrderDesk api={api} project={project} notify={notify} launchDate={launchDate}/>}
       {tab === 'guide' && <Guide project={project} admin={data.adminUrl} setTab={setTab}/>}
+      {tab === 'signups' && <Signups api={api} project={project}/>}
 
       {tab === 'now' && (<>
         <div className="rc-big">

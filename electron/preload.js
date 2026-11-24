@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('desktop', {
     findOrder: (project, query) => ipcRenderer.invoke('venture:findOrder', { project, query }),
     desk: project => ipcRenderer.invoke('venture:desk', { project }),
     findUser: (project, text) => ipcRenderer.invoke('venture:findUser', { project, text }),
+    signups: (project, opts) => ipcRenderer.invoke('venture:signups', { project, opts }),
     pick: () => ipcRenderer.invoke('venture:pick'),
     open: dir => ipcRenderer.invoke('venture:open', dir),
     doc: (dir, file) => ipcRenderer.invoke('venture:doc', { dir, file }),
