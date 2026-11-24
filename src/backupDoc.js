@@ -8,7 +8,7 @@ const SECTIONS = [
   ['leads', 'Clients and leads'], ['ventures', 'Ventures'], ['venture_items', 'Venture steps and notes'], ['venture_services', 'Venture services'],
   ['venture_checks', 'Venture daily checks'], ['service_rounds', 'Service rounds'], ['control_ticks', 'Control-room ticks'],
   ['goals', 'Goals'], ['todos', 'Tasks'], ['habits', 'Habits'], ['schedule', 'Schedule'], ['courses', 'Studies'],
-  ['timers', 'Focus'], ['journal', 'Journal'], ['settings', 'Settings'],
+  ['timers', 'Focus'], ['journal', 'Journal'], ['walk', 'Walk with God'], ['settings', 'Settings'],
 ];
 // Columns worth reading first; anything else is still in the raw data
 const PREFERRED = ['date', 'addedDate', 'due', 'dueDate', 'deadline', 'title', 'name', 'businessName', 'code', 'description', 'text',

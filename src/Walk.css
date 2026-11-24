@@ -104,3 +104,7 @@
 .ww-keys span.on { color: var(--ink-0); border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .ww-keys span svg { color: var(--c); }
 .wh-tree .ft { box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+.wd-word { min-height: 7.5rem; line-height: 1.55; }
+.wd-saved { font-size: 12px; color: var(--mist-3); margin-top: 4px; min-height: 16px; }
+.wd-saved.local { color: var(--gold-400, #c9a227); }
+.wd-saved.failed { color: var(--red-500, #c33); }

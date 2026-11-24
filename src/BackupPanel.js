@@ -2,6 +2,7 @@
 // Backups: set the password, back up now, and send a backup somewhere online.
 // Every backup is one encrypted file; see electron/backup.js.
 import React, { useState, useEffect } from 'react';
+import { typedEntries, clearTyped } from './typedBackup';
 
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 const size = n => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
@@ -12,6 +13,9 @@ export default function BackupPanel({ api, onMake, onClose, toast }) {
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [typed, setTyped] = useState(() => typedEntries());
+  const [openTyped, setOpenTyped] = useState(null);
+  const copy = async t => { try { await navigator.clipboard.writeText(t.text); toast('Copied. Paste it back where it belongs.'); } catch { toast('Copy failed', 'bad'); } };
   const load = () => api.status().then(setSt).catch(() => setSt({ ok: false }));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -82,6 +86,25 @@ export default function BackupPanel({ api, onMake, onClose, toast }) {
               </div>
             ))}
           </>)}
+          <div className="card" style={{ display: 'grid', gap: 8, padding: 12 }} data-no-keep>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <b style={{ flex: 1 }}>Recently typed</b>
+              {typed.length > 0 && <button className="link-btn" onClick={() => { if (window.confirm('Clear everything in Recently typed? Saved records are not touched.')) { clearTyped(); setTyped([]); } }}>Clear all</button>}
+            </div>
+            <span className="muted">Everything you type in a text box is kept on this Mac as you type (the last {80} boxes), so a form closed without saving or a crash can't lose it. Passwords are never kept. Copy it and paste it back.</span>
+            {typed.length === 0 && <span className="muted">Nothing yet.</span>}
+            {typed.map(t => (
+              <div key={t.id} style={{ display: 'grid', gap: 4, borderTop: '1px solid var(--line, rgba(127,127,127,.2))', paddingTop: 6 }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ flex: 1, minWidth: 180 }}>{t.label} <span className="muted">· {ago(t.at)}</span></span>
+                  <button className="btn-ghost" onClick={() => setOpenTyped(openTyped === t.id ? null : t.id)}>{openTyped === t.id ? 'Hide' : 'Show'}</button>
+                  <button className="btn-ghost" onClick={() => copy(t)}>Copy</button>
+                  <button className="link-btn" title="Remove" onClick={() => { clearTyped(t.id); setTyped(typedEntries()); }}>×</button>
+                </div>
+                <div className="muted" style={{ whiteSpace: openTyped === t.id ? 'pre-wrap' : 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.text}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

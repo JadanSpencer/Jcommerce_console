@@ -1,7 +1,7 @@
 // ─── WALK: time with God, and the tree ───────────────────────────────────────
 // One document per day in `walk` (id walk-YYYY-MM-DD), and settings/walkSetup
 // for the reading plan and the vices being fought. Rules live in walkRules.js.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import './Walk.css';
@@ -178,12 +178,60 @@ export function treeLine(t) {
 }
 
 // ── Saving
+// Firestore writes to this Mac first (see firebase.js); a refused save is
+// reported through the 'jc-save-failed' event, which App shows as a toast.
+const failed = what => e => { window.dispatchEvent(new CustomEvent('jc-save-failed', { detail: what })); throw e; };
 async function saveDay(walk, date, patch) {
   const existing = walk.find(w => w.date === date);
-  await setDoc(doc(db, 'walk', `walk-${date}`), { date, ...patch, ...(existing ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+  await setDoc(doc(db, 'walk', `walk-${date}`), { date, ...patch, ...(existing ? {} : { createdAt: serverTimestamp() }) }, { merge: true })
+    .catch(failed('Walk: today'));
 }
 async function saveSetup(setup, patch) {
-  await setDoc(doc(db, 'settings', 'walkSetup'), { key: 'walkSetup', ...patch, ...(setup?.createdAt ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+  await setDoc(doc(db, 'settings', 'walkSetup'), { key: 'walkSetup', ...patch, ...(setup?.createdAt ? {} : { createdAt: serverTimestamp() }) }, { merge: true })
+    .catch(failed('Walk: reading plan and battles'));
+}
+const quiet = p => { p.catch(() => {}); };
+
+// The study notes: kept on this Mac on every key press (so a crash or quit
+// can't lose them), saved to the day a moment after typing stops, on leaving
+// the section, and when the day changes. The local copy goes once saved.
+const draftKey = date => `jc_walk_word_${date}`;
+const readDraft = date => { try { return localStorage.getItem(draftKey(date)); } catch { return null; } };
+function useStudyNotes(walk, todayStr) {
+  const walkRef = useRef(walk); walkRef.current = walk;
+  const [text, setText] = useState(() => readDraft(todayStr));
+  const [state, setState] = useState(() => (readDraft(todayStr) !== null ? 'saving' : ''));
+  const pending = useRef(null); // { date, text, timer }
+  const save = useRef(null);
+  save.current = (date, value) => {
+    setState('saving');
+    const slow = setTimeout(() => setState(s => (s === 'saving' ? 'local' : s)), 4000);
+    saveDay(walkRef.current, date, { word: value }).then(() => {
+      clearTimeout(slow);
+      try { if (localStorage.getItem(draftKey(date)) === value) localStorage.removeItem(draftKey(date)); } catch {}
+      setState(s => (s === 'saving' || s === 'local' ? 'saved' : s));
+    }, () => { clearTimeout(slow); setState('failed'); });
+  };
+  const flush = () => {
+    const p = pending.current; if (!p) return;
+    clearTimeout(p.timer); pending.current = null; save.current(p.date, p.text);
+  };
+  const change = value => {
+    setText(value);
+    try { localStorage.setItem(draftKey(todayStr), value); } catch {}
+    if (pending.current) clearTimeout(pending.current.timer);
+    pending.current = { date: todayStr, text: value, timer: setTimeout(flush, 1200) };
+  };
+  // A note left from a crash or quit: send it now
+  useEffect(() => { const d = readDraft(todayStr); if (d !== null) save.current(todayStr, d); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // New day: finish the old day's note, then show the new day's
+  const day = useRef(todayStr);
+  useEffect(() => {
+    if (day.current === todayStr) return;
+    flush(); day.current = todayStr; setText(readDraft(todayStr)); setState('');
+  }, [todayStr]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => flush, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return { text, change, flush, state };
 }
 
 export function useTree({ walk, setup, leads, habits, outreachTarget, todayStr }) {
@@ -250,7 +298,7 @@ export function Walk({ walk = [], setup, leads = [], habits = [], outreachTarget
   const plan = setup?.plan || { book: 'JHN', chapter: 1 };
   const read = w.read || [];
   const vices = setup?.vices || [];
-  const [word, setWord] = useState(null);
+  const notes = useStudyNotes(walk, todayStr);
   const [newVice, setNewVice] = useState('');
   const [firstVices, setFirstVices] = useState('');
   const [firstBook, setFirstBook] = useState('JHN');
@@ -290,11 +338,11 @@ export function Walk({ walk = [], setup, leads = [], habits = [], outreachTarget
     );
   }
 
-  const readNext = async () => {
-    await saveDay(walk, todayStr, { read: [...read, { book: plan.book, chapter: plan.chapter }] });
-    await saveSetup(setup, { plan: nextChapter(plan) });
+  const readNext = () => {
+    quiet(saveDay(walk, todayStr, { read: [...read, { book: plan.book, chapter: plan.chapter }] }));
+    quiet(saveSetup(setup, { plan: nextChapter(plan) }));
   };
-  const setVice = (id, v) => saveDay(walk, todayStr, { vices: { ...(w.vices || {}), [id]: w.vices?.[id] === v ? null : v } });
+  const setVice = (id, v) => quiet(saveDay(walk, todayStr, { vices: { ...(w.vices || {}), [id]: w.vices?.[id] === v ? null : v } }));
   const lostToday = vices.filter(v => w.vices?.[v.id] === 'fell');
 
   return (
@@ -323,16 +371,17 @@ export function Walk({ walk = [], setup, leads = [], habits = [], outreachTarget
             {editPlan && <div className="wd-plan">
               <select className="input" value={pb} onChange={e => { setPb(e.target.value); setPc(1); }}>{BOOKS.map(b => <option key={b[0]} value={b[0]}>{b[1]}</option>)}</select>
               <input className="input" type="number" min="1" max={(BOOKS.find(b => b[0] === pb) || [0, 0, 150])[2]} value={pc} onChange={e => setPc(Math.max(1, Number(e.target.value) || 1))}/>
-              <button className="btn-ghost" onClick={async () => { await saveSetup(setup, { plan: { book: pb, chapter: pc } }); setEditPlan(false); }}>Save</button>
+              <button className="btn-ghost" onClick={() => { quiet(saveSetup(setup, { plan: { book: pb, chapter: pc } })); setEditPlan(false); }}>Save</button>
             </div>}
-            <textarea className="input wd-word" rows={2} placeholder="What did God say to you in it?" value={word ?? (w.word || '')} onChange={e => setWord(e.target.value)} onBlur={() => word !== null && saveDay(walk, todayStr, { word })}/>
+            <textarea className="input wd-word" rows={5} placeholder="Study notes: what did God say to you in it? Verses that stood out, what to obey, what to pray about." value={notes.text ?? (w.word || '')} onChange={e => notes.change(e.target.value)} onBlur={notes.flush}/>
+            <div className={`wd-saved ${notes.state}`}>{{ saving: 'Saving…', local: 'Kept on this Mac. It sends when the connection is back.', saved: 'Saved', failed: 'Not saved to the cloud yet. It is kept on this Mac and tries again as you type.' }[notes.state] || (w.word ? 'Saved' : 'Saves as you type')}</div>
           </div>
 
           <div className="card wd-block">
             <div className="wd-h"><h3><Flame size={18}/> Prayer</h3>{w.prayed && <span className="wd-ok">✓ {w.prayMin ? `${w.prayMin} min` : 'prayed'}</span>}</div>
             <p className="wd-prompt">"{prompt[0]}" <cite>{prompt[1]}</cite></p>
             <div className="wd-chips">
-              {[5, 10, 15, 30, 60].map(m => <button key={m} className={`btn-ghost ${w.prayed && w.prayMin === m ? 'on' : ''}`} onClick={() => saveDay(walk, todayStr, { prayed: !(w.prayed && w.prayMin === m), prayMin: m })}>{m} min</button>)}
+              {[5, 10, 15, 30, 60].map(m => <button key={m} className={`btn-ghost ${w.prayed && w.prayMin === m ? 'on' : ''}`} onClick={() => quiet(saveDay(walk, todayStr, { prayed: !(w.prayed && w.prayMin === m), prayMin: m }))}>{m} min</button>)}
             </div>
             <p className="wd-small">Seek the Holy Spirit before the work: ask for wisdom for today, for the people you will message, and for strength where you are weak.</p>
           </div>
@@ -341,7 +390,7 @@ export function Walk({ walk = [], setup, leads = [], habits = [], outreachTarget
             <div className="wd-h"><h3><Cherry size={18}/> The fruit of the Spirit</h3><span className="wd-small">Galatians 5:22-23</span></div>
             <div className="wd-fruit">{FRUIT.map(f => (
               <button key={f.id} className={`fruit ${w.virtues?.[f.id] ? 'on' : ''}`} style={{ '--fc': f.color }} title={`KJV: ${f.kjv}`}
-                onClick={() => saveDay(walk, todayStr, { virtues: { ...(w.virtues || {}), [f.id]: !w.virtues?.[f.id] } })}><i/>{f.label}</button>
+                onClick={() => quiet(saveDay(walk, todayStr, { virtues: { ...(w.virtues || {}), [f.id]: !w.virtues?.[f.id] } }))}><i/>{f.label}</button>
             ))}</div>
             <p className="wd-small">Tick each one you actually practised today. Each one hangs on the tree as fruit.</p>
           </div>
@@ -356,12 +405,12 @@ export function Walk({ walk = [], setup, leads = [], habits = [], outreachTarget
                   <span className="vice-n">{v.name}<small>{run} day{run === 1 ? '' : 's'} clean</small><i className="vice-run"><b style={{ width: `${Math.min(100, run / 30 * 100)}%` }}/></i></span>
                   <button className={`btn-ghost ${st === 'resisted' ? 'on won' : ''}`} onClick={() => setVice(v.id, 'resisted')}>Resisted</button>
                   <button className={`btn-ghost ${st === 'fell' ? 'on lost' : ''}`} onClick={() => setVice(v.id, 'fell')}>Fell</button>
-                  <button className="link-btn" title="Remove this battle" onClick={() => saveSetup(setup, { vices: vices.filter(x => x.id !== v.id) })}>×</button>
+                  <button className="link-btn" title="Remove this battle" onClick={() => window.confirm(`Remove the battle "${v.name}"? Its past days stay in your history.`) && quiet(saveSetup(setup, { vices: vices.filter(x => x.id !== v.id) }))}>×</button>
                 </div>
               );
             })}
             {lostToday.length > 0 && <p className="wd-grace">"If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness." <cite>1 John 1:9</cite> Confess it, get up, and water the tree.</p>}
-            <div className="vice-add"><input className="input" value={newVice} onChange={e => setNewVice(e.target.value)} placeholder="Add a battle and press Enter" onKeyDown={e => { if (e.key === 'Enter' && newVice.trim()) { saveSetup(setup, { vices: [...vices, { id: `v${Date.now().toString(36)}`, name: newVice.trim() }] }); setNewVice(''); } }}/></div>
+            <div className="vice-add"><input className="input" value={newVice} onChange={e => setNewVice(e.target.value)} placeholder="Add a battle and press Enter" onKeyDown={e => { if (e.key === 'Enter' && newVice.trim()) { quiet(saveSetup(setup, { vices: [...vices, { id: `v${Date.now().toString(36)}`, name: newVice.trim() }] })); setNewVice(''); } }}/></div>
           </div>
 
           <div className="card wd-block wd-work">
