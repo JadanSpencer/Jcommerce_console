@@ -187,7 +187,7 @@ export default function RunnerFinances({ api, project, ledger = [], onAddLedger,
             <tr key={r.id}><td>{r.name}<em>{r.admin ? ' · admin' : ' · admin runner'}</em></td><td>{J(r.commissions)}</td><td>{J(r.commissionsPaid)}</td><td>{J(r.sales)}</td><td>{r.deliveries}</td><td>{J(r.earned)}</td></tr>
           ))}</tbody>
         </table>
-        {!view.admins.length && <p className="rc-small">No admin runners yet. Make one from Order desk → Accounts.</p>}
+        {!view.admins.length && <p className="rc-small">No admin runners yet. Make one from Orders → Accounts & coins.</p>}
       </section>
 
       <Ledger view={view} onAdd={onAddLedger} onDelete={onDeleteLedger}/>

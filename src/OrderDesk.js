@@ -1,5 +1,6 @@
 // src/OrderDesk.js
-// Runner's order desk in the control room (launch: Monday 16 Nov 2026). The owner is
+// The building blocks of the Orders page (OrdersHub.js, since 30 Nov 2026; before
+// that this was the control room's Order desk, launch: Monday 16 Nov 2026). The owner is
 // superadmin here:
 //   - every open order at every store, refreshed every few seconds, with what
 //     it needs next: the store's yes (answer for it), a runner (give it to
@@ -23,8 +24,8 @@ import { SkPerson, SkSection } from './Skeleton';
 
 const POLL_MS = 8000;
 const STEP = { pending: 'Waiting', accepted: 'Runner has it', picking_up: 'At the store', on_the_way: 'On the way' };
-const NEXT_WORD = { accepted: 'Mark: at the store', picking_up: 'Mark: on the way', on_the_way: 'Mark: delivered' };
-const PAY = o => (o.paymentMethod === 'cash' ? (o.fulfilment === 'pickup' ? 'Cash at the counter' : 'Pay on delivery') : o.paymentMethod === 'tokens' ? 'Runner coins' : o.paymentMethod === 'card' ? 'Card' : 'Not chosen');
+export const NEXT_WORD = { accepted: 'Mark: at the store', picking_up: 'Mark: on the way', on_the_way: 'Mark: delivered' };
+export const PAY = o => (o.paymentMethod === 'cash' ? (o.fulfilment === 'pickup' ? 'Cash at the counter' : 'Pay on delivery') : o.paymentMethod === 'tokens' ? 'Runner coins' : o.paymentMethod === 'card' ? 'Card' : 'Not chosen');
 const LAUNCH_MATCH = /mother|nardo/i;
 // Launch day (owner, 11 Nov 2026): Monday 16 November 2026. The venture's own
 // launch date in the console wins if it is set to a later day.
@@ -35,7 +36,7 @@ const todayIso = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slic
 export const daysTo = iso => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${todayIso()}T12:00:00Z`)) / 864e5);
 const minsLeft = at => Math.max(0, Math.ceil((Number(at) - Date.now()) / 60000));
 // The console's own runner (Runner functions/src/shared.ts CONSOLE_RUNNER_UID): you take orders from here.
-const CONSOLE_RUNNER = 'console_runner';
+export const CONSOLE_RUNNER = 'console_runner';
 
 // The steps on each docket's tracker, and how far an order has got.
 const TRACK = { delivery: ['Placed', 'Store', 'Runner', 'At store', 'On the way', 'Delivered'], pickup: ['Placed', 'Store', 'Being made', 'Ready', 'Collected'] };
@@ -69,109 +70,6 @@ export function stage(o) {
   if (o.fulfilment === 'pickup') return { key: 'counter', word: o.readyAt ? 'Ready at the counter' : 'Being made' };
   if (o.status === 'on_the_way' && o.paymentStatus === 'cash_due') return { key: 'door', word: 'Collect payment at the door' };
   return { key: 'moving', word: STEP[o.status] || o.status };
-}
-
-export default function OrderDesk({ api, project, notify, launchDate = '' }) {
-  const [d, setD] = useState(null);
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState('');
-  const [msg, setMsg] = useState(null);
-
-  const load = async () => {
-    const r = await api.desk(project);
-    if (!r?.ok) { setErr(r?.error || 'Couldn\'t read Runner'); return; }
-    setErr('');
-    // New-order alerts come from OrderWatch.js, on every page, so none here (no double alerts).
-    setD(r);
-  };
-  useEffect(() => {
-    if (!api?.desk) return undefined;
-    load();
-    const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
-  }, [api, project]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const act = async (key, body, okText) => {
-    if (busy) return;
-    setBusy(key); setMsg(null);
-    // Several steps in a row (e.g. the store's yes, then Runner team takes it): stop at the first that fails.
-    let r = null;
-    for (const step of Array.isArray(body) ? body : [body]) {
-      r = await api.ownerAction(project, step);
-      if (!r?.ok) break;
-    }
-    setBusy('');
-    setMsg(r.ok ? { ok: true, text: okText(r) } : { ok: false, text: r.error });
-    if (r.ok) load();
-  };
-
-  if (!api?.desk) return <section className="card rc-sec"><p className="rc-small">Quit JCommerce Console with ⌘Q and open it again to load the order desk.</p></section>;
-  if (!d) return err
-    ? <section className="card rc-sec"><p className="rc-small">{err}</p></section>
-    : <div className="desk sk-room" role="status" aria-label="Reading every open order"><SkSection rows={0} tiles={4}/><SkSection rows={3}/><SkSection rows={2}/></div>;
-
-  const runners = d.runners.filter(x => x.verified && x.id !== CONSOLE_RUNNER);
-  const mine = d.orders.filter(o => o.dasherId === CONSOLE_RUNNER);
-  const groups = [
-    ['answer', 'Needs an answer', 'A customer asked to cancel, or sent a new list after something wasn\'t there. The runner answers in the app; answer for them if they can\'t.'],
-    ['store', 'Needs the store\'s yes', 'Call the store, then answer for it. Stores with a tablet answer themselves, but you can answer for any store.'],
-    ['runner', 'Needs a runner', 'Take it yourself, or give it to a runner who is free.'],
-    ['door', 'Collect payment at the door', 'Pay on delivery: record what happened when it arrived.'],
-    ['moving', 'With a runner', 'Move it on if the runner can\'t, or if you are the runner.'],
-    ['counter', 'Pickups at the counter', 'The store marks these ready and takes the cash.'],
-    ['checking', 'Being checked', 'Runner\'s server is pricing these. They move on by themselves in a few seconds.'],
-    ['other', 'Waiting', ''],
-  ];
-  const byStage = Object.fromEntries(groups.map(([k]) => [k, []]));
-  // Runner team's own runs sit in their own panel at the top, not in the trays.
-  d.orders.filter(o => o.dasherId !== CONSOLE_RUNNER).forEach(o => byStage[stage(o).key].push(o));
-  const needsYou = byStage.answer.length + byStage.store.length + byStage.runner.length + byStage.door.length
-    + mine.filter(o => ['answer', 'door'].includes(stage(o).key)).length;
-  const online = runners.filter(x => x.online).length;
-  const openStores = d.stores.filter(x => x.open).length;
-  // The answer clock keeps moving between reads.
-  const soon = byStage.store.filter(o => o.storeAnswerBy && Number(o.storeAnswerBy) - Date.now() < STORE_ANSWER_WARN_MS).length;
-
-  return (
-    <div className="desk">
-      <NewOrder api={api} project={project} onPlaced={load}/>
-
-      <section className="card rc-sec">
-        <header><span className={`rc-dot ${d.orders.length ? 'look' : 'good'}`}/><h3>Order desk</h3>
-          <span className="rc-quiet">{d.orders.length} open · updated {jmTime(d.at)}{err ? ` · last read failed: ${err}` : ''}</span></header>
-        <div className="desk-tiles">
-          <div className={needsYou ? 'look' : ''}><b>{needsYou}</b><span>need you now</span></div>
-          <div><b>{d.orders.length}</b><span>open orders</span></div>
-          <div className={online ? '' : 'look'}><b>{online}</b><span>runners online</span></div>
-          <div><b>{openStores}</b><span>stores open</span></div>
-          <div><b>{d.offer.given}/{d.offer.max}</b><span>free deliveries {d.offer.on ? 'used' : '(off)'}</span></div>
-        </div>
-        {soon > 0 && <div className="rc-note rc-bad">{soon} order{soon === 1 ? '' : 's'} will be cancelled within 3 minutes unless the store answers. Answer for the store below.</div>}
-        {d.transfersToCheck > 0 && <p className="rc-small">{d.transfersToCheck} door transfer{d.transfersToCheck === 1 ? '' : 's'} to check in Runner admin (Bank transfers).</p>}
-        {msg && <div className={`rc-note ${msg.ok ? '' : 'rc-bad'}`}>{msg.text}</div>}
-        {mine.length > 0 && (
-          <div className="desk-mine">
-            <header><b>Your runs · {mine.length}</b><span>Runner team, as customers see it. Move each one on as you go; cash you collect is Runner's own, so nothing is owed.</span></header>
-            {mine.map(o => <DeskOrder key={o.id} o={o} k={stage(o).key} runners={runners} busy={busy} act={act} api={api} project={project}/>)}
-          </div>
-        )}
-        {!d.orders.length && <p className="rc-small">No open orders right now. New ones show here within a few seconds, with a desktop alert.</p>}
-        {groups.filter(([k]) => byStage[k].length).map(([k, title, help]) => (
-          <div key={k} className={`desk-group tray-${k}`}>
-            <h4 className="tray"><span>{title}</span><b>{byStage[k].length}</b></h4>
-            {help && <p className="rc-small">{help}</p>}
-            {byStage[k].map(o => <DeskOrder key={o.id} o={o} k={k} runners={runners} busy={busy} act={act} api={api} project={project}/>)}
-          </div>
-        ))}
-      </section>
-
-      <Launch d={d} api={api} project={project} busy={busy} setBusy={setBusy} setMsg={setMsg} act={act} load={load} launchDate={launchDate} runners={runners}/>
-
-      <Asks d={d} busy={busy} act={act}/>
-
-      <Coins api={api} project={project}/>
-    </div>
-  );
 }
 
 export function DeskOrder({ o, k, runners, busy, act, api, project }) {
@@ -214,14 +112,12 @@ export function DeskOrder({ o, k, runners, busy, act, api, project }) {
       {mine && o.chat && <Chat o={o} busy={busy} act={act}/>}
       <div className="rc-row">
         {k === 'store' && <>
-          <button className="btn-primary" disabled={!!busy} onClick={() => act(`y${o.id}`, { action: 'answerOrder', orderId: o.id, answer: 'yes' }, () => `#${o.code}: the store said yes${o.fulfilment === 'pickup' ? '' : '. It goes to runners now'}.`)}>{b('y') ? 'Saving…' : 'Store says yes'}</button>
-          {o.fulfilment !== 'pickup' && <button className="btn-ghost" disabled={!!busy} onClick={() => act(`yme${o.id}`, [{ action: 'answerOrder', orderId: o.id, answer: 'yes' }, { action: 'assignOrder', orderId: o.id, runnerUid: CONSOLE_RUNNER }], () => `#${o.code}: the store said yes and it is yours (Runner team). Go to ${o.storeName || 'the store'}.`)}>{b('yme') ? 'Taking…' : 'Yes, and I\'ll take it'}</button>}
+          <button className="btn-ghost" disabled={!!busy} onClick={() => act(`y${o.id}`, { action: 'answerOrder', orderId: o.id, answer: 'yes' }, () => `#${o.code}: the store said yes${o.fulfilment === 'pickup' ? '' : '. It goes to runners now'}.`)}>{b('y') ? 'Saving…' : o.fulfilment === 'pickup' ? 'Store says yes' : 'Store says yes: offer to runners'}</button>
           <button className="btn-ghost" disabled={!!busy} onClick={() => act(`n${o.id}`, { action: 'answerOrder', orderId: o.id, answer: 'no' }, () => `#${o.code} declined. The customer is told; nothing was charged.`)}>Store can't</button>
         </>}
         {k === 'runner' && <>
-          <button className="btn-primary" disabled={!!busy} onClick={() => act(`me${o.id}`, { action: 'assignOrder', orderId: o.id, runnerUid: CONSOLE_RUNNER }, () => `#${o.code} is yours. It is confirmed now: go to ${o.storeName || 'the store'}.`)}>{b('me') ? 'Taking…' : 'Take it myself'}</button>
           <select className="input" value={pick} onChange={e => setRunner(e.target.value)} aria-label="Runner">
-            <option value="">or give it to…</option>
+            <option value="">Give it to a runner…</option>
             {runners.map(x => <option key={x.id} value={x.id} disabled={x.busy}>{x.name}{x.online ? ' · online' : ''}{x.busy ? ' · busy' : ''}</option>)}
           </select>
           <button className="btn-ghost" disabled={!!busy || !pick} onClick={() => act(`a${o.id}`, { action: 'assignOrder', orderId: o.id, runnerUid: pick }, () => `#${o.code} given to ${runners.find(x => x.id === pick)?.name || 'the runner'}. It is confirmed now.`)}>{b('a') ? 'Giving…' : 'Give it'}</button>
@@ -258,7 +154,7 @@ export function DeskOrder({ o, k, runners, busy, act, api, project }) {
 }
 
 /** The next-step button: not while waiting to be paid, not "delivered" before a pay-on-delivery order is paid, not off the store while a change is open. */
-function canAdvance(o) {
+export function canAdvance(o) {
   const next = { accepted: 'picking_up', picking_up: 'on_the_way', on_the_way: 'delivered' }[o.status];
   if (!next || !o.dasherId || o.ask) return false;
   if (o.paymentMethod && !['paid', 'cash_due'].includes(o.paymentStatus)) return false;
@@ -268,7 +164,7 @@ function canAdvance(o) {
 }
 
 // Every item with its price: what the runner pays at the counter, and what to collect.
-function Lines({ items, walkIn, total, cashDue }) {
+export function Lines({ items, walkIn, total, cashDue }) {
   const food = items.reduce((t, i) => t + (i.total || 0), 0);
   return (
     <div className="dk-block dk-lines">
@@ -380,9 +276,8 @@ function RunMore({ o, runners = [], busy, act, help, close }) {
   return (
     <div className="dk-block dk-more">
       <div className="rc-row">
-        {!mine && <button className="btn-primary" disabled={!!busy} onClick={() => { if (window.confirm(`Take #${o.code} over as Runner team? ${o.dasherName || 'The runner'} is told to stop.`)) move(CONSOLE_RUNNER); }}>{b('rs') ? 'Taking over…' : 'Take it over (Runner team)'}</button>}
         <select className="input" value={to} onChange={e => setTo(e.target.value)} aria-label="Move it to">
-          <option value="">or move it to…</option>
+          <option value="">Move it to a runner…</option>
           {runners.filter(x => x.id !== o.dasherId).map(x => <option key={x.id} value={x.id} disabled={x.busy}>{x.name}{x.online ? ' · online' : ''}{x.busy ? ' · busy' : ''}</option>)}
         </select>
         <button className="btn-ghost" disabled={!!busy || !to} onClick={() => move(to)}>Move it</button>
@@ -412,8 +307,8 @@ function RunMore({ o, runners = [], busy, act, help, close }) {
 // walk-in store (KFC, Burger King) goes straight to runners.
 const newRequestId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 const AREA_WORD = { hall: 'Halls', faculty: 'Faculties', other: 'Other places' };
-function NewOrder({ api, project, onPlaced }) {
-  const [open, setOpen] = useState(false);
+export function NewOrder({ api, project, onPlaced, startOpen = false, onClose = null }) {
+  const [open, setOpen] = useState(!!startOpen);
   const [form, setForm] = useState(null);       // { stores, points }
   const [menu, setMenu] = useState(null);       // items of the chosen store
   const [storeId, setStoreId] = useState('');
@@ -518,7 +413,7 @@ function NewOrder({ api, project, onPlaced }) {
   return (
     <section className="card rc-sec no-form fade-in">
       <header><span className="rc-dot look"/><h3>New order</h3><span className="rc-quiet">priced and checked by Runner like any order</span>
-        <button className="btn-ghost no-x" onClick={() => setOpen(false)} aria-label="Close the new order">Close</button></header>
+        <button className="btn-ghost no-x" onClick={() => (onClose ? onClose() : setOpen(false))} aria-label="Close the new order">Close</button></header>
       {!form ? <SkSection rows={3}/> : <>
         <div className="no-step"><span className="no-n">1</span><b>Who is it for?</b></div>
         {!who ? <>
@@ -607,7 +502,7 @@ function NewOrder({ api, project, onPlaced }) {
 // Launch day. The plan is set here ahead of time (which stores open; saved on
 // this Mac), the list underneath checks itself from live data, and one button
 // does it: opens only the chosen stores and starts the first free deliveries.
-function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate, runners }) {
+export function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate, runners }) {
   const KEY = `rc_launch_stores_${project}`;
   const day = launchDate && launchDate > LAUNCH_DAY ? launchDate : LAUNCH_DAY;
   const [picked, setPicked] = useState(() => {
@@ -642,24 +537,24 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
   const noAlerts = keep.filter(x => x.tablet && !x.alerts);
   // good: ready. look: works, but know about it. act: fix before launching.
   const checks = [
-    keep.length
+    ...(n < 0 ? [] : [keep.length
       ? ['good', `${keep.length} store${keep.length === 1 ? '' : 's'} will open: ${keep.map(x => x.name).join(', ')}`, `Every other store (${d.stores.length - keep.length}) is closed by the Launch button.`]
-      : ['act', 'No store is chosen to open', 'Tick at least one store below.'],
+      : ['act', 'No store is chosen to open', 'Tick at least one store below.']]),
     d.bankSet
       ? ['good', 'Runner\'s bank account is entered', 'Customers paying by transfer see it on their order.']
       : ['act', 'Runner\'s bank account isn\'t entered', 'Without it nobody can pay on delivery by transfer, only cash. Enter it: "Is it running" tab → "WhatsApp number and bank account".'],
-    ...(noTablet.length ? [['look', `No tablet login: ${noTablet.map(x => x.name).join(', ')}`, 'Its orders wait for you here under "Needs the store\'s yes". Call the store and answer within 10 minutes, or the order is cancelled.']] : []),
+    ...(noTablet.length ? [['look', `No tablet login: ${noTablet.map(x => x.name).join(', ')}`, 'Its orders wait for you under Orders → Needs you. Call the store and accept within 10 minutes, or the order is cancelled.']] : []),
     ...(noAlerts.length ? [['look', `Tablet alerts are off: ${noAlerts.map(x => x.name).join(', ')}`, 'The tablet is signed in but won\'t ring for a new order. Open Runner on it and allow notifications, or answer for it here.']] : []),
     ...(keep.length && !noTablet.length && !noAlerts.length ? [['good', 'Every chosen store has a tablet with alerts on', 'They answer their own orders; you can still answer for them here.']] : []),
     online
       ? ['good', `${online} runner${online === 1 ? ' is' : 's are'} online`, `${runners.length} verified in all.`]
-      : ['look', 'No runner is online', runners.length ? `${runners.length} verified runner${runners.length === 1 ? '' : 's'}, none online. Orders wait 30 minutes for a runner: give them to one here, or press "Take it myself".` : 'There are no verified runners. You run every order yourself with "Take it myself".'],
-    live || !d.orders.length
+      : ['look', 'No runner is online', runners.length ? `${runners.length} verified runner${runners.length === 1 ? '' : 's'}, none online. Orders wait 30 minutes for a runner: give them to one here, or press "Accept as Runner team" on the Orders page.` : 'There are no verified runners. Run every order yourself with "Accept as Runner team".'],
+    n < 0 ? null : live || !d.orders.length
       ? ['good', live ? 'Free deliveries are running' : 'No test orders are open', live ? `${d.offer.given} of ${d.offer.max} used.` : 'The desk is clear.']
       : ['look', `${d.orders.length} order${d.orders.length === 1 ? ' is' : 's are'} still open`, 'Finish or cancel test orders before launch so they don\'t mix with real ones.'],
     ...(!live && d.offer.given > 0 ? [['look', `${d.offer.given} of the ${d.offer.max} free deliveries are already used`, 'From an earlier switch-on. The count carries on from there.']] : []),
     ...(d.transfersToCheck ? [['look', `${d.transfersToCheck} door transfer${d.transfersToCheck === 1 ? '' : 's'} to check`, 'Runner admin → Bank transfers.']] : []),
-  ];
+  ].filter(Boolean);
   const blocked = checks.some(c => c[0] === 'act');
   const ready = checks.filter(c => c[0] === 'good').length;
   const launch = () => {
@@ -678,12 +573,14 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
       load();
     })();
   };
+  const past = n < 0; // launched 16 Nov 2026: the plan, countdown and Launch button are history
   const when = live ? `live${d.offer.startedAt ? ` since ${jmTime(d.offer.startedAt)}` : ''}` : n > 1 ? `${n} days to go` : n === 1 ? 'tomorrow' : n === 0 ? 'today' : 'launch day has passed';
 
   return (
     <section className="card rc-sec">
-      <header><span className={`rc-dot ${live ? 'good' : blocked ? 'act' : 'look'}`}/><h3>Launch: {dayWords(day)}</h3>
-        <span className="rc-quiet">{when} · free deliveries {live ? 'on' : 'off'} · {d.offer.given} of {d.offer.max} used</span></header>
+      <header><span className={`rc-dot ${live ? 'good' : blocked ? 'act' : 'look'}`}/><h3>{past ? 'Stores and offers' : `Launch: ${dayWords(day)}`}</h3>
+        <span className="rc-quiet">{past ? '' : `${when} · `}free deliveries {live ? 'on' : 'off'} · {d.offer.given} of {d.offer.max} used</span></header>
+      {!past && <>
       <div className="launch-board">
         <div className={`launch-count ${live ? 'live' : ''}`}>
           <b>{live ? 'Live' : n > 0 ? n : n === 0 ? 'Today' : 'Past'}</b>
@@ -696,13 +593,14 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
       </div>
       <p className="rc-small">Set the plan now, then press Launch on the day. Launch opens only the stores you ticked, closes every other store, and starts the free delivery for the first {d.offer.max} people to order. Customers see the places left in the app.</p>
 
-      <h4>Ready for launch?</h4>
+      </>}
+      <h4>{past ? 'Checks' : 'Ready for launch?'}</h4>
       <ul className="desk-checks">
         {checks.map(([lv, what, why]) => <li key={what} className={lv}><span className={`rc-dot ${lv}`}/><div><b>{what}</b><p>{why}</p></div></li>)}
       </ul>
 
       <div className="rc-row">
-        <button className="btn-primary" disabled={!!busy || !keep.length} onClick={launch}>{busy === 'launch' ? 'Launching…' : live ? 'Launch again (re-apply the stores)' : 'Launch now'}</button>
+        {!past && <button className="btn-primary" disabled={!!busy || !keep.length} onClick={launch}>{busy === 'launch' ? 'Launching…' : live ? 'Launch again (re-apply the stores)' : 'Launch now'}</button>}
         <button className="btn-ghost" disabled={!!busy} onClick={() => act('offer', { action: 'launchOffer', on: !d.offer.on }, r => `Free deliveries ${r.on ? 'on' : 'off'}: ${r.given} of ${r.max} used.`)}>{d.offer.on ? 'Stop free deliveries' : 'Start free deliveries only'}</button>
       </div>
       {/* Exam-season night runs (the night exams ad): 50 free deliveries from Mother's and Nardo's, 8 pm to 6 am, a new round */}
@@ -720,11 +618,11 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
       </div>
 
       <h4>Stores</h4>
-      <p className="rc-small">Tick the stores that open at launch (kept on this Mac). Open and Close change a store right now. Walk-in is for stores with no agreement (KFC, Burger King, Mother's): orders go straight to runners, who buy at the counter; delivery only; the line fee goes to the runner.</p>
+      <p className="rc-small">{past ? '' : 'Tick the stores that open at launch (kept on this Mac). '}Open and Close change a store right now. Walk-in is for stores with no agreement (KFC, Burger King, Mother's): orders go straight to runners, who buy at the counter; delivery only; the line fee goes to the runner.</p>
       <ul className="desk-stores">
         {d.stores.map(x => (
-          <li key={x.id} className={ids.includes(x.id) ? 'picked' : ''}>
-            <label><input type="checkbox" checked={ids.includes(x.id)} onChange={() => toggle(x.id)} aria-label={`Open ${x.name} at launch`}/>
+          <li key={x.id} className={!past && ids.includes(x.id) ? 'picked' : ''}>
+            <label>{!past && <input type="checkbox" checked={ids.includes(x.id)} onChange={() => toggle(x.id)} aria-label={`Open ${x.name} at launch`}/>}
               <i className={`lamp ${x.open ? 'on' : ''}`} aria-hidden="true"/><span className={x.open ? 'good' : ''}>{x.name}</span></label>
             <em>{x.open ? 'Open' : 'Closed'}{x.walkIn ? ` · walk-in${x.lineFeeJmd ? `, line J$${x.lineFeeJmd}` : ''}` : x.tablet ? (x.alerts ? '' : ' · alerts off') : ' · no tablet'}</em>
             <button className="btn-ghost" disabled={!!busy} onClick={() => walkIn(x)} title="Walk-in: no agreement. Runners buy at the counter, delivery only, optional line fee to the runner.">{x.walkIn ? 'Walk-in ✓' : 'Walk-in'}</button>
@@ -740,7 +638,7 @@ function Launch({ d, api, project, busy, setBusy, setMsg, act, load, launchDate,
 // coins held until approved. Remove one that breaks the rules (coins back),
 // or settle a reported problem (pay the runner, or refund the student).
 const ASK_WORDS = { open: 'Waiting for a runner', taken: 'Runner on it', done: 'Done, waiting for approval', disputed: 'Problem reported' };
-function Asks({ d, busy, act }) {
+export function Asks({ d, busy, act }) {
   const list = d.tasks || [];
   const remove = t => {
     const reason = window.prompt(`Remove "${t.title}" and give the student their J$${t.priceJmd} back. Why? (they don't see this)`, 'Academic work');
@@ -800,7 +698,7 @@ const RUNNER_STATUS = { verified: ['good', 'Verified runner'], pending: ['look',
 const ROLE_WORD = { student: 'Student', dasher: 'Runner', admin: 'Admin', store: 'Store login' };
 const initials = u => ((u.name || u.email || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
 
-function Coins({ api, project }) {
+export function Coins({ api, project }) {
   const [text, setText] = useState('');
   const [found, setFound] = useState(null);
   const [who, setWho] = useState(null);

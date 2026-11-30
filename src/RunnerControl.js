@@ -10,7 +10,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { judgeRunner, ago, J, plural, jmDate, jmTime, periodKey, ROUTINES, CANCEL_WORDS, STORE_STEPS, CLOSED_TEST_DAYS, CLOSED_TEST_TESTERS } from './runnerOps';
 import { BASICS, PLACES, OTHER_SCREENS, GROUPS, HOWTO } from './runnerGuide';
 import { PARTS, CHECKED, partsQuestions } from './runnerParts';
-import OrderDesk, { LAUNCH_DAY, daysTo } from './OrderDesk';
+import { LAUNCH_DAY, daysTo } from './OrderDesk';
 import Signups from './Signups';
 import './RunnerControl.css';
 import RunnerFinances from './RunnerFinances';
@@ -392,7 +392,7 @@ function FindOrder({ api, project, seen, runners, stores }) {
   const timeline = o ? [['Placed', o.createdAt], ['Store said yes', o.storeConfirmedAt], ['Runner accepted', o.acceptedAt], ['Confirmed, paid and final', o.confirmedAt], ['Ready', o.readyAt], ['Delivered', o.deliveredAt], ['Cancelled', o.cancelledAt]].filter(x => x[1]) : [];
   const confirmed = o?.confirmedAt > 0, inProgress = o && ['accepted', 'picking_up', 'on_the_way'].includes(o.status);
   const whatNext = !o ? '' : o.status === 'delivered' ? 'It was delivered, so it can\'t be reversed. If the customer is owed, use Adjust Runner coins with this code in the note.'
-    : o.status === 'cancelled' ? (o.refundHeld ? 'The refund is held for you. See "A refund is held for me" in the How to tab.' : 'It is finished. Any money was already returned as coins.')
+    : o.status === 'cancelled' ? (o.refundHeld ? 'The refund is held for you. See "A refund is held for me" in the Handbook.' : 'It is finished. Any money was already returned as coins.')
       : confirmed && inProgress ? 'It can be reversed below if it can\'t be completed.'
         : 'It isn\'t confirmed, so nothing has been charged. The customer can cancel it, or it cancels by itself.';
   const reverse = async () => {
@@ -543,7 +543,8 @@ function Trading({ T, launchDate }) {
   </>);
 }
 
-const TABS = [['desk', 'Order desk'], ['finance', 'Finances'], ['now', 'Now'], ['signups', 'Sign-ups'], ['guide', 'How to'], ['trading', 'Trading'], ['money', 'Money'], ['people', 'People'], ['cash', 'Cash & referrals'], ['running', 'Is it running'], ['handbook', 'Handbook']];
+// The order desk moved to the console's own Orders page (OrdersHub.js, 30 Nov 2026); "How to" is the top of the Handbook.
+const TABS = [['now', 'Now'], ['finance', 'Finances'], ['signups', 'Sign-ups'], ['trading', 'Trading'], ['money', 'Money'], ['people', 'People'], ['cash', 'Cash & referrals'], ['running', 'Is it running'], ['handbook', 'Handbook']];
 
 // ── Cash & referrals (Runner's confirmed orders) ────────────────────────────
 // Cash a runner collected on cash deliveries and handed to you: recorded on
@@ -702,7 +703,7 @@ function OfficeHead({ verdict, launchDate, name }) {
 export default function RunnerControl({ project, dir, api, Mask, notify, bills = [], onRecordPayout, exportFile, launchDate = '', onRoutineTick, ledger = [], onAddLedger = null, onDeleteLedger = null }) {
   const s = useStore();
   reportTick = onRoutineTick || null;
-  const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem('rc_tab') || 'now'; } catch { return 'now'; } });
+  const [tab, setTabRaw] = useState(() => { try { return (['desk', 'guide'].includes(localStorage.getItem('rc_tab')) ? 'now' : localStorage.getItem('rc_tab')) || 'now'; } catch { return 'now'; } });
   const setTab = t => { setTabRaw(t); try { localStorage.setItem('rc_tab', t); } catch {} };
   const [, tick] = useState(0);
   const [delWho, setDelWho] = useState('');
@@ -794,9 +795,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
         })}
       </nav>
 
-      {tab === 'desk' && <OrderDesk api={api} project={project} notify={notify} launchDate={launchDate}/>}
       {tab === 'finance' && <RunnerFinances api={api} project={project} ledger={ledger} onAddLedger={onAddLedger} onDeleteLedger={onDeleteLedger}/>}
-      {tab === 'guide' && <Guide project={project} admin={data.adminUrl} setTab={setTab}/>}
       {tab === 'signups' && <Signups api={api} project={project}/>}
 
       {tab === 'now' && (<>
@@ -960,7 +959,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
             <div><span>Database rules</span><b>{r.shipping.firestoreRulesAt ? `live ${jmDate(r.shipping.firestoreRulesAt)}` : "couldn't check"}</b><small>Decide what the app may read and write.</small></div>
             <div><span>Photo rules</span><b>{r.shipping.storageRulesAt ? `live ${jmDate(r.shipping.storageRulesAt)}` : "couldn't check"}</b><small>{r.shipping.storageEnforced === null ? 'App Check for photos: couldn\'t check.' : r.shipping.storageEnforced ? 'App Check is enforced on photos: phone apps would be refused.' : 'App Check isn\'t enforced on photos, so phone apps can upload.'}</small></div>
           </div>
-          <p className="rc-small">The steps are in the How to tab under "Put a new version live".</p>
+          <p className="rc-small">The steps are in the Handbook under "Put a new version live".</p>
         </div>
         <Fold id="rc-features" title="What is switched on" note={`${r.features.filter(f => f.state === 'on').length} of ${r.features.length} on`} open>
           <table className="rc-table"><thead><tr><th>Feature</th><th>State</th><th>What that means</th></tr></thead>
@@ -1022,6 +1021,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
       </Section>}
 
       {tab === 'handbook' && (<>
+        <Guide project={project} admin={data.adminUrl} setTab={setTab}/>
       <div className="rc-bar">
         <label className="rc-switch"><input type="checkbox" checked={local.launch} onChange={e => { setLocal({ launch: e.target.checked }); addLog({ event: 'mode', what: e.target.checked ? 'Launch mode on' : 'Launch mode off' }); save(); schedule(); }}/> Busy-hours mode <em>checks every minute and logs every alert, for lunch rushes and events</em></label>
         <label className="rc-switch"><input type="checkbox" checked={local.watch} onChange={e => { setLocal({ watch: e.target.checked }); schedule(); }}/> Watch in the background <em>keeps checking and notifies you while the console is open on any page</em></label>

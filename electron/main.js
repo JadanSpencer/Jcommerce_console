@@ -113,7 +113,7 @@ ipcMain.handle('data:export', async (_e, { json, filename }) => {
 ipcMain.handle('app:notify', (_e, { title, body } = {}) => {
   if (!Notification.isSupported()) return false;
   const n = new Notification({ title: String(title || '').slice(0, 80), body: String(body || '').slice(0, 300), silent: false });
-  n.on('click', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+  n.on('click', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.webContents.send('app:open', 'orders'); } });
   n.show();
   return true;
 });

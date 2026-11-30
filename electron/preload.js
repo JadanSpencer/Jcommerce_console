@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('desktop', {
   exportData: (json, filename) => ipcRenderer.invoke('data:export', { json, filename }),
   // A Mac notification (with its sound) for something that needs the owner now
   notify: (title, body) => ipcRenderer.invoke('app:notify', { title, body }),
+  // A clicked order alert opens that section (src/App.js)
+  onOpen: cb => { const h = (_e, id) => cb(id); ipcRenderer.on('app:open', h); return () => ipcRenderer.removeListener('app:open', h); },
   // The number on the Dock icon: orders waiting on the owner (0 clears it)
   badge: n => ipcRenderer.invoke('app:badge', n),
   // Encrypted backups: the password goes in once and never comes back out
@@ -41,6 +43,7 @@ contextBridge.exposeInMainWorld('desktop', {
     ownerAction: (project, body) => ipcRenderer.invoke('venture:ownerAction', { project, body }),
     findOrder: (project, query) => ipcRenderer.invoke('venture:findOrder', { project, query }),
     desk: project => ipcRenderer.invoke('venture:desk', { project }),
+    recentOrders: (project, hours) => ipcRenderer.invoke('venture:recentOrders', { project, hours }),
     runnerFinance: (project, days) => ipcRenderer.invoke('venture:runnerFinance', { project, days }),
     receiptImage: (project, orderId) => ipcRenderer.invoke('venture:receiptImage', { project, orderId }),
     findUser: (project, text) => ipcRenderer.invoke('venture:findUser', { project, text }),

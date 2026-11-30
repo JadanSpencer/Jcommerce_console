@@ -662,6 +662,32 @@ async function desk(project, cliToken) {
   } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
 }
 
+// ── Finished orders, for the Orders page's history ──────────────────────
+// Delivered, cancelled and declined orders from the last `hours` hours (the
+// open ones come from desk above). Read only while a history view is on
+// screen, once a minute; same customer details as the desk, never stored.
+async function recentOrders(project, cliToken, { hours = 24 } = {}) {
+  if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
+  const from = Date.now() - Math.min(24 * 14, Math.max(1, Number(hours) || 24)) * 3600000;
+  const run = async token => {
+    const r = await query(project, token, { collectionId: 'orders', where: cmp('createdAt', 'GREATER_THAN_OR_EQUAL', num(Math.round(from))), orderBy: 'createdAt', fields: [...DESK_FIELDS, 'cancelNote'], limit: 500 });
+    return {
+      ok: true, at: Date.now(), from, hitLimit: r.hitLimit,
+      orders: r.rows.filter(o => !['pending', 'accepted', 'picking_up', 'on_the_way'].includes(o.status)).map(row => {
+        const { items, movedAt, parent, deliveryAddress, studentName, change, ...o } = tidyOrder(row);
+        return { ...o, place: deliveryAddress?.label || '', customer: String(studentName || 'Customer').split(' ')[0], chat: null, change: null, cancelNote: String(o.cancelNote || ''),
+          items: (Array.isArray(items) ? items : []).slice(0, 30).map(deskLine) };
+      }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+    };
+  };
+  try {
+    const token = await cliToken(false);
+    if (!token) return { ok: false, error: 'This Mac\'s Firebase sign-in has run out.' };
+    try { return await run(token); }
+    catch (e) { if (e.code !== 401) throw e; return await run(await cliToken(true)); }
+  } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
+}
+
 // ── A bank transfer receipt the customer sent (Runner orderHelp.ts sendReceipt) ──
 // Read only: the picture at the order's transferReceipt.path (only under
 // chatImages/<that order>/), as a data URL for the desk to show. Nothing is saved.
@@ -872,4 +898,4 @@ async function orderPing(project, cliToken) {
   } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
 }
 
-module.exports = { ops, ownerAction, findOrder, desk, receiptImage, runnerFinance, findUser, signups, orderPing, snapshot, dayStart, sharedLists, FAST_MS };
+module.exports = { ops, ownerAction, findOrder, desk, recentOrders, receiptImage, runnerFinance, findUser, signups, orderPing, snapshot, dayStart, sharedLists, FAST_MS };

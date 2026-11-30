@@ -11,7 +11,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const os = require('os');
 const dns = require('dns').promises;
-const { ops, ownerAction, findOrder, desk, receiptImage, runnerFinance, findUser, signups, orderPing } = require('./ops');
+const { ops, ownerAction, findOrder, desk, recentOrders, receiptImage, runnerFinance, findUser, signups, orderPing } = require('./ops');
 
 const SHELL = '/bin/zsh'; // login shell, so npm/firebase are on PATH when launched from Finder
 
@@ -316,6 +316,7 @@ function register(getWindow) {
   ipcMain.handle('venture:findOrder', (_e, { project, query } = {}) => findOrder(project, cliToken, query));
   // The order desk (every open order) and the superadmin coin lookup
   ipcMain.handle('venture:desk', (_e, { project } = {}) => desk(project, cliToken));
+  ipcMain.handle('venture:recentOrders', (_e, { project, hours } = {}) => recentOrders(project, cliToken, { hours }));
   ipcMain.handle('venture:runnerFinance', (_e, { project, days } = {}) => runnerFinance(project, cliToken, { days }));
   ipcMain.handle('venture:receiptImage', (_e, { project, orderId } = {}) => receiptImage(project, cliToken, { orderId }));
   ipcMain.handle('venture:findUser', (_e, { project, text } = {}) => findUser(project, cliToken, text));

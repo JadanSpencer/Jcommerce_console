@@ -12,7 +12,7 @@
   --pl-surface: linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel));
   --pl-inset: rgba(0, 0, 0, 0.22);
   --pl-line: var(--lq-line);
-  --pl-line-hi: rgba(255, 240, 225, 0.13);
+  --pl-line-hi: rgba(255, 255, 255, 0.13);
   --pl-r: var(--lq-r);
   --pl-r-sm: var(--lq-r-sm);
   --pl-r-xs: 8px;
@@ -68,8 +68,8 @@
 .app .rc.office .rc-tabs button small { font: 500 10.5px var(--lq-ui) !important; color: var(--lq-ink-3) !important; font-variant-numeric: tabular-nums; }
 .app .rc.office .rc-tabs button:hover { background: var(--lq-panel-hi) !important; color: var(--lq-ink-0) !important; }
 .app .rc.office .rc-tabs button.on {
-  background: linear-gradient(180deg, rgba(226, 190, 114, 0.16), rgba(226, 190, 114, 0.08)) !important;
-  border-color: rgba(226, 190, 114, 0.28) !important; color: #F7E7C3 !important;
+  background: linear-gradient(180deg, rgba(110, 168, 254, 0.16), rgba(110, 168, 254, 0.08)) !important;
+  border-color: rgba(110, 168, 254, 0.28) !important; color: #E6EEFF !important;
 }
 .app .rc.office .rc-tabs button.on small { color: var(--lq-gold) !important; }
 .app .rc.office .rc-tabs + * { margin-top: 0.9rem !important; }
@@ -118,7 +118,7 @@
 /* Notes, inputs, buttons: rounded like the rest of the console */
 .app .rc.office .rc-note { border-width: 1px !important; border-radius: var(--pl-r-sm) !important; }
 .app .rc.office .input { border-radius: var(--pl-r-xs) !important; border-width: 1px !important; background: rgba(0, 0, 0, 0.3) !important; }
-.app .rc.office .input:focus { border-color: rgba(226, 190, 114, 0.55) !important; box-shadow: 0 0 0 3px rgba(226, 190, 114, 0.12); }
+.app .rc.office .input:focus { border-color: rgba(110, 168, 254, 0.55) !important; box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.12); }
 .app .rc.office .btn-ghost, .app .rc.office .btn-primary { border-radius: var(--pl-r-xs) !important; }
 .app .rc.office .desk-chat { border-left-width: 1px !important; border-radius: var(--pl-r-sm) !important; }
 
@@ -136,7 +136,7 @@
 }
 .app .rc.office .docket:hover { border-color: var(--pl-line-hi) !important; }
 .app .rc.office .docket.store, .app .rc.office .docket.runner, .app .rc.office .docket.door, .app .rc.office .docket.answer { border-color: rgba(240, 181, 78, 0.38) !important; }
-.app .dk-head { border-bottom: 1px dashed rgba(29, 15, 11, 0.35) !important; }
+.app .dk-head { border-bottom: 1px dashed rgba(0, 0, 0, 0.35) !important; }
 .app .docket.store .dk-head, .app .docket.runner .dk-head, .app .docket.door .dk-head { box-shadow: none !important; padding-left: 0.9rem !important; }
 .app .dk-code { border-radius: 6px; border-width: 1px !important; font-family: var(--lq-ui) !important; font-weight: 650 !important; }
 .app .dk-amt { font-family: var(--lq-title) !important; font-weight: 650 !important; }
@@ -145,10 +145,10 @@
 /* Runner team: the orders you are running, at the top of the desk */
 .app .desk-mine {
   margin: 0 0 1rem; padding: 0.9rem 1rem 0.4rem; border-radius: var(--pl-r);
-  border: 1px solid rgba(226, 190, 114, 0.3); background: linear-gradient(180deg, rgba(226, 190, 114, 0.09), rgba(226, 190, 114, 0.03));
+  border: 1px solid rgba(110, 168, 254, 0.3); background: linear-gradient(180deg, rgba(110, 168, 254, 0.09), rgba(110, 168, 254, 0.03));
 }
 .app .desk-mine > header { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
-.app .desk-mine > header b { font: 650 18px var(--lq-title); color: #F7E7C3; letter-spacing: -0.01em; }
+.app .desk-mine > header b { font: 650 18px var(--lq-title); color: #E6EEFF; letter-spacing: -0.01em; }
 .app .desk-mine > header span { font-size: 12.5px; color: var(--lq-ink-2); }
 
 /* Launch planner: the date card and meter, soft */
@@ -176,7 +176,7 @@
   transition: border-color 0.15s var(--pl-ease), background 0.15s var(--pl-ease);
 }
 .app .rc.office .desk-stores li:hover { border-color: var(--pl-line-hi) !important; }
-.app .rc.office .desk-stores li.picked { border-color: rgba(226, 190, 114, 0.35) !important; background: rgba(226, 190, 114, 0.06) !important; }
+.app .rc.office .desk-stores li.picked { border-color: rgba(110, 168, 254, 0.35) !important; background: rgba(110, 168, 254, 0.06) !important; }
 .app .rc.office .desk-stores li label { grid-area: name; min-width: 0; }
 .app .rc.office .desk-stores li label span { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; color: var(--lq-ink-1); }
 .app .rc.office .desk-stores li label span.good { color: var(--lq-ink-0); }
@@ -189,15 +189,15 @@
 /* ─── Small things everywhere ─────────────────────────────────────── */
 /* Focus rings you can see on the dark lacquer */
 .app button:focus-visible, .app a:focus-visible, .app input:focus-visible, .app select:focus-visible, .app textarea:focus-visible {
-  outline: 2px solid rgba(226, 190, 114, 0.7) !important; outline-offset: 2px;
+  outline: 2px solid rgba(110, 168, 254, 0.7) !important; outline-offset: 2px;
 }
 /* Gentle entry for each page and Runner tab */
 @keyframes pl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .app .rc.office .rc-tabs ~ * { animation: pl-in 0.22s var(--pl-ease) both; }
 /* Scrollbars that match */
 .app *::-webkit-scrollbar { width: 10px; height: 10px; }
-.app *::-webkit-scrollbar-thumb { background: rgba(255, 240, 225, 0.1); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
-.app *::-webkit-scrollbar-thumb:hover { background: rgba(255, 240, 225, 0.18); background-clip: padding-box; }
+.app *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+.app *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); background-clip: padding-box; }
 .app *::-webkit-scrollbar-track { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) {

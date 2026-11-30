@@ -1,0 +1,264 @@
+/* ═══════════════════════════════════════════════════════════════════
+   PRO (30 Nov 2026): loaded last. The owner wanted a professional
+   dashboard and no reddish brown. Graphite surfaces, one blue accent,
+   Inter throughout, no decorative kanji behind the work, and the
+   Orders page (src/OrdersHub.js). Red, amber and green only mean
+   bad, look, good. The palette swap itself is in theme-lacquer.css,
+   theme-polish.css and RunnerControl.css; SECTION_HUES in App.js is
+   one hue for every section.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --pro-bg: #0E1014;
+  --pro-side: #0B0D11;
+  --pro-card: #15181E;
+  --pro-card-hi: #1A1E25;
+  --pro-line: #242933;
+  --pro-line-hi: #333A47;
+  --pro-accent: #3B82F6;
+  --pro-accent-hi: #6EA8FE;
+  --pro-accent-soft: rgba(59, 130, 246, 0.12);
+  --pro-good: #34C38F; --pro-good-soft: rgba(52, 195, 143, 0.12);
+  --pro-warn: #F5B544; --pro-warn-soft: rgba(245, 181, 68, 0.12);
+  --pro-bad: #F06A6A;  --pro-bad-soft: rgba(240, 106, 106, 0.12);
+  --pro-ink-0: #EEF1F5; --pro-ink-1: #D2D7DF; --pro-ink-2: #9BA4B1; --pro-ink-3: #6F7886;
+  --pro-r: 12px; --pro-r-sm: 8px;
+
+  /* The base tokens in App.css were warm (cream inks, gold, brown steel) */
+  --ink-0: #EEF1F5; --ink-1: #D2D7DF; --ink-2: #9BA4B1; --ink-3: #6F7886; --ink-4: #3B4250;
+  --gold-700: #1D4ED8; --gold-500: #3B82F6; --gold-400: #6EA8FE; --gold-300: #8DB8FF; --gold-200: #C7DAFF; --gold-glow: rgba(59, 130, 246, 0.16);
+  --steel: #7C8696; --ice: #C9D2DE; --seal: #3B82F6;
+  --fe: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --lq-good: #34C38F; --lq-warn: #F5B544; --lq-bad: #F06A6A;
+  --lq-panel: var(--pro-card); --lq-panel-hi: var(--pro-card); --lq-line: var(--pro-line); --lq-line-hi: rgba(110, 168, 254, 0.45);
+  --lq-r: var(--pro-r); --lq-r-sm: var(--pro-r-sm);
+}
+
+/* ─── The room: flat graphite, nothing behind the work ─────────── */
+html body, .app { background: var(--pro-bg) !important; }
+.app::before, .app::after, body::after { display: none !important; }
+.app .jp-mark, .app .office-seal, .app .nav-btn .nav-jp, .app .rc-seal, .app .lp-jp, .app .nav-rank b { display: none !important; }
+.app .main { padding-top: 1.25rem; }
+
+/* ─── Sidebar ───────────────────────────────────────────────────── */
+.app .bottom-nav { background: var(--pro-side) !important; border-right: 1px solid var(--pro-line) !important; }
+.app .brand-gem { background: var(--pro-accent) !important; box-shadow: none !important; border-radius: 9px !important; }
+.app .nav-brand .brand-name { font-size: 16px !important; font-weight: 650 !important; }
+.app .nav-group { font-size: 11px !important; letter-spacing: 0.02em !important; text-transform: none !important; color: var(--pro-ink-3) !important; }
+.app .nav-btn { border-radius: var(--pro-r-sm) !important; position: relative; }
+.app .nav-btn.active { background: var(--pro-accent-soft) !important; border-color: transparent !important; color: var(--pro-ink-0) !important; }
+.app .nav-btn.active .nav-icon { color: var(--pro-accent-hi) !important; }
+.app .nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pro-warn); color: #1A1300; font: 700 11.5px/20px var(--lq-ui); text-align: center; font-variant-numeric: tabular-nums; }
+.nav-min .app .nav-badge, :root.nav-min .app .nav-badge, .app.nav-min .nav-badge { position: absolute; top: 4px; right: 6px; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; }
+
+/* ─── Top bar and page heading ──────────────────────────────────── */
+.app .header { background: rgba(14, 16, 20, 0.85) !important; }
+.app .office-tab { font-size: 24px !important; font-weight: 650 !important; padding: 0 0 1rem !important; letter-spacing: -0.01em; }
+.app .office-drawer { font-size: 12.5px !important; }
+
+/* ─── Surfaces ──────────────────────────────────────────────────── */
+.app .card, .app .office-body .card, .app .fin-tile, .app .rc.office .rc-sec, .app .rc.office > .rc-fold, .app .rc.office .rc-bar {
+  background: var(--pro-card) !important; border: 1px solid var(--pro-line) !important; box-shadow: none !important; border-radius: var(--pro-r) !important;
+}
+.app .card:hover, .app .office-body .card:hover { border-color: var(--pro-line-hi) !important; }
+.app .rc.office .rc-sec > header { background: transparent !important; }
+.app .vx-hero, .app .vx-card, .app .vx-room-head { background: var(--pro-card) !important; }
+.app .vx-seal { background: var(--pro-accent) !important; box-shadow: none !important; }
+.app .fin-tile b, .app .vx-kpis b, .app .rc-big b { font-weight: 650 !important; letter-spacing: -0.02em !important; }
+
+/* ─── Buttons and inputs ────────────────────────────────────────── */
+.app .btn-primary { background: var(--pro-accent) !important; border: 1px solid transparent !important; box-shadow: none !important; color: #fff !important; border-radius: var(--pro-r-sm) !important; }
+.app .btn-primary:hover:not(:disabled) { background: #2F74E8 !important; filter: none; }
+.app .btn-primary:disabled, .app .btn-ghost:disabled { opacity: 0.5; cursor: default; }
+.app .btn-ghost { background: transparent !important; border: 1px solid var(--pro-line-hi) !important; border-radius: var(--pro-r-sm) !important; }
+.app .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.04) !important; border-color: #46506055 !important; }
+.app .btn-ghost.danger { color: var(--pro-bad) !important; border-color: rgba(240, 106, 106, 0.4) !important; }
+.app .input, .app input.input, .app select.input, .app textarea.input { background: #0F1217 !important; border-color: var(--pro-line-hi) !important; border-radius: var(--pro-r-sm) !important; }
+.app .input:focus { border-color: var(--pro-accent) !important; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important; }
+.app .seg button.on, .app .venture .vt-tabs button.on, .app .vx-room-tabs button.on { color: var(--pro-ink-0) !important; }
+.app .chip.gold { background: var(--pro-accent-soft) !important; color: var(--pro-accent-hi) !important; border-color: rgba(59, 130, 246, 0.35) !important; }
+
+/* ═══ ORDERS (src/OrdersHub.js) ═══════════════════════════════════ */
+.app .oh { display: grid; gap: 1rem; min-width: 0; }
+.app .oh-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.app .oh-head h1 { margin: 0; font: 650 26px/1.15 var(--lq-ui); letter-spacing: -0.015em; color: var(--pro-ink-0); }
+.app .oh-head p { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--pro-ink-2); }
+.app .oh-live { width: 8px; height: 8px; border-radius: 50%; background: var(--pro-good); box-shadow: 0 0 0 3px var(--pro-good-soft); }
+.app .oh-live.off { background: var(--pro-bad); box-shadow: 0 0 0 3px var(--pro-bad-soft); }
+.app .oh-head-act { display: flex; gap: 0.5rem; }
+
+.app .oh-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.6rem; }
+.app .oh-kpi { display: grid; gap: 4px; text-align: left; padding: 0.8rem 0.95rem; border-radius: var(--pro-r); background: var(--pro-card); border: 1px solid var(--pro-line); color: inherit; font: inherit; min-width: 0; }
+.app button.oh-kpi { cursor: pointer; transition: border-color 0.15s; }
+.app button.oh-kpi:hover { border-color: var(--pro-line-hi); }
+.app .oh-kpi span { font-size: 12px; font-weight: 550; color: var(--pro-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .oh-kpi b { font: 650 24px/1.1 var(--lq-ui); color: var(--pro-ink-0); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.app .oh-kpi b small { font-size: 13px; font-weight: 500; color: var(--pro-ink-3); letter-spacing: 0; }
+.app .oh-kpi.warn { border-color: rgba(245, 181, 68, 0.45); background: linear-gradient(0deg, var(--pro-warn-soft), var(--pro-warn-soft)), var(--pro-card); }
+.app .oh-kpi.warn b { color: var(--pro-warn); }
+
+.app .oh-alert { position: relative; padding: 0.65rem 2.4rem 0.65rem 0.9rem; border-radius: var(--pro-r-sm); font-size: 13.5px; line-height: 1.45; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--pro-line); color: var(--pro-ink-1); }
+.app .oh-alert.good { background: var(--pro-good-soft); border-color: rgba(52, 195, 143, 0.35); color: #BFF0DA; }
+.app .oh-alert.bad { background: var(--pro-bad-soft); border-color: rgba(240, 106, 106, 0.4); color: #FFD0D0; }
+.app .oh-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: inherit; opacity: 0.6; font-size: 18px; cursor: pointer; padding: 2px 8px; }
+
+.app .oh-views { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--pro-line); }
+.app .oh-views button { background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0.6rem 0.85rem; cursor: pointer; font: 550 13.5px var(--lq-ui); color: var(--pro-ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.app .oh-views button:hover { color: var(--pro-ink-0); }
+.app .oh-views button.on { color: var(--pro-ink-0); border-bottom-color: var(--pro-accent); }
+.app .oh-views i, .app .oh-seg i { font-style: normal; min-width: 18px; padding: 0 6px; height: 18px; line-height: 18px; border-radius: 9px; text-align: center; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.08); color: var(--pro-ink-1); font-variant-numeric: tabular-nums; }
+.app .oh-views i, .app .oh-seg i.warn { background: var(--pro-warn); color: #1A1300; }
+
+.app .oh-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.app .oh-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: #0F1217; border: 1px solid var(--pro-line); }
+.app .oh-seg button { border: none; background: none; cursor: pointer; padding: 0.4rem 0.75rem; border-radius: 7px; font: 550 13px var(--lq-ui); color: var(--pro-ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.app .oh-seg button:hover { color: var(--pro-ink-0); }
+.app .oh-seg button.on { background: var(--pro-card-hi); color: var(--pro-ink-0); box-shadow: 0 0 0 1px var(--pro-line-hi) inset; }
+.app .oh-hours { width: auto !important; }
+.app .oh-search { flex: 1; min-width: 220px; margin-left: auto; }
+
+.app .oh-split { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); gap: 1rem; align-items: start; }
+.app .oh-list { background: var(--pro-card); border: 1px solid var(--pro-line); border-radius: var(--pro-r); overflow: hidden; min-width: 0; }
+.app .oh-row { display: grid; grid-template-columns: 150px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) 90px auto; gap: 0.75rem; align-items: center; padding: 0.7rem 0.9rem; border-top: 1px solid var(--pro-line); cursor: pointer; transition: background 0.12s; min-height: 58px; }
+.app .oh-row:first-child { border-top: none; }
+.app .oh-row:hover { background: rgba(255, 255, 255, 0.025); }
+.app .oh-row.sel { background: var(--pro-accent-soft); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.35); }
+.app .oh-row.closed { opacity: 0.85; }
+.app .oh-th { cursor: default; min-height: 0; padding-top: 0.55rem; padding-bottom: 0.55rem; background: #12151A; font-size: 12px; font-weight: 600; color: var(--pro-ink-3); }
+.app .oh-th:hover { background: #12151A; }
+.app .oh-row > span { min-width: 0; display: grid; gap: 2px; }
+.app .oh-row b { font-weight: 600; color: var(--pro-ink-0); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .oh-row small { font-size: 12px; color: var(--pro-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .oh-row small.late { color: var(--pro-bad); font-weight: 600; }
+.app .oh-run { font-size: 13px; color: var(--pro-ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .oh-row .r { text-align: right; justify-items: end; }
+.app .oh-amt { font-weight: 600; color: var(--pro-ink-0); font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.app .oh-go { display: flex !important; gap: 0.4rem; justify-content: flex-end; }
+.app .oh-go button { white-space: nowrap; padding: 0.42rem 0.8rem !important; font-size: 12.5px !important; }
+.app .oh-pill { justify-self: start; font-style: normal; display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 650; white-space: nowrap; border: 1px solid transparent; }
+.app .oh-pill.warn { background: var(--pro-warn-soft); color: var(--pro-warn); border-color: rgba(245, 181, 68, 0.3); }
+.app .oh-pill.info { background: var(--pro-accent-soft); color: var(--pro-accent-hi); border-color: rgba(59, 130, 246, 0.3); }
+.app .oh-pill.good { background: var(--pro-good-soft); color: var(--pro-good); border-color: rgba(52, 195, 143, 0.3); }
+.app .oh-pill.bad { background: var(--pro-bad-soft); color: var(--pro-bad); border-color: rgba(240, 106, 106, 0.3); }
+.app .oh-pill.muted { background: rgba(255, 255, 255, 0.05); color: var(--pro-ink-2); }
+.app .oh-note { padding: 0.9rem; font-size: 13px; color: var(--pro-ink-2); }
+.app .oh-none { padding: 2.2rem 1.2rem; text-align: center; display: grid; gap: 4px; }
+.app .oh-none b { font-size: 14.5px; color: var(--pro-ink-0); font-weight: 600; }
+.app .oh-none p { margin: 0; font-size: 13px; color: var(--pro-ink-3); }
+.app .oh-empty { padding: 3rem 1.5rem; text-align: center; display: grid; gap: 8px; justify-items: center; background: var(--pro-card); border: 1px solid var(--pro-line); border-radius: var(--pro-r); }
+.app .oh-empty p { margin: 0; color: var(--pro-ink-2); }
+
+.app .oh-detail { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; display: grid; gap: 0.75rem; background: var(--pro-card); border: 1px solid var(--pro-line); border-radius: var(--pro-r); padding: 1rem; min-width: 0; }
+.app .oh-accept { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.8rem 0.9rem; border-radius: var(--pro-r-sm); background: var(--pro-accent-soft); border: 1px solid rgba(59, 130, 246, 0.35); }
+.app .oh-accept div { display: grid; gap: 2px; min-width: 0; }
+.app .oh-accept b { font-size: 13.5px; color: var(--pro-ink-0); }
+.app .oh-accept span { font-size: 12.5px; color: var(--pro-ink-2); }
+.app .oh-accept button { white-space: nowrap; }
+
+/* The order in the panel: the docket, flattened to the panel */
+.app .oh-detail .desk-order, .app .oh-detail .docket { background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; transform: none !important; }
+.app .oh-detail .desk-order::before, .app .oh-detail .desk-order::after { display: none !important; }
+.app .oh-detail .dk-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--pro-line); margin-bottom: 0.6rem; }
+.app .oh-detail .dk-code { font: 650 18px var(--lq-ui); color: var(--pro-ink-0); }
+.app .oh-detail .dk-store { font-weight: 600; color: var(--pro-ink-1); }
+.app .oh-detail .dk-pay { font-size: 12.5px; color: var(--pro-ink-3); }
+.app .oh-detail .dk-amt { margin-left: auto; font: 650 18px var(--lq-ui); color: var(--pro-ink-0); font-variant-numeric: tabular-nums; }
+.app .oh-detail .rc-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-top: 0.6rem; }
+.app .oh-detail .rc-row .input { flex: 1 1 160px; min-width: 0; }
+.app .oh-detail .dk-block { border-radius: var(--pro-r-sm); background: #11141A; border: 1px solid var(--pro-line); padding: 0.65rem 0.75rem; margin-top: 0.6rem; }
+.app .oh-detail .dk-open { border-color: rgba(245, 181, 68, 0.35); background: linear-gradient(0deg, var(--pro-warn-soft), var(--pro-warn-soft)), #11141A; }
+.app .oh-detail .dk-line { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 13px; padding: 3px 0; color: var(--pro-ink-1); }
+.app .oh-detail .dk-line.sum { border-top: 1px dashed var(--pro-line-hi); margin-top: 4px; padding-top: 6px; font-weight: 600; color: var(--pro-ink-0); }
+.app .oh-detail .rc-why { font-size: 13px; line-height: 1.5; color: var(--pro-ink-2); margin: 0.4rem 0 0; }
+.app .oh-detail .dk-receipt { max-width: 100%; border-radius: var(--pro-r-sm); margin-top: 0.5rem; }
+
+/* The new-order form and the other Orders views use the control room's sections */
+.app .oh .rc-sec { background: var(--pro-card); border: 1px solid var(--pro-line); border-radius: var(--pro-r); padding: 0 1.1rem 1rem; }
+.app .oh .rc-sec > header { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 0; border-bottom: 1px solid var(--pro-line); margin-bottom: 0.85rem; }
+.app .oh .rc-sec > header h3 { margin: 0; font: 650 15px var(--lq-ui); color: var(--pro-ink-0); }
+.app .oh .rc-quiet { font-size: 12.5px; color: var(--pro-ink-3); }
+.app .oh .rc-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+.app .oh .no-x { margin-left: auto; }
+
+@media (max-width: 1280px) {
+  .app .oh-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app .oh-split { grid-template-columns: minmax(0, 1fr); }
+  .app .oh-detail { position: static; max-height: none; }
+}
+@media (max-width: 900px) {
+  .app .oh-row { grid-template-columns: 130px minmax(0, 1fr) 80px; }
+  .app .oh-row > .oh-cust, .app .oh-row > .oh-run, .app .oh-row > .oh-go { display: none !important; }
+  .app .oh-th > span:nth-child(3), .app .oh-th > span:nth-child(4), .app .oh-th > span:nth-child(6) { display: none; }
+}
+
+/* Stores and offers, Runner Asks, Accounts: rows instead of the old office slips */
+.app .oh .rc-sec h4 { margin: 1.1rem 0 0.5rem; font: 650 13.5px var(--lq-ui); color: var(--pro-ink-1); }
+.app .oh .desk-checks, .app .oh .desk-stores, .app .oh .desk-asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border: 1px solid var(--pro-line); border-radius: var(--pro-r-sm); overflow: hidden; }
+.app .oh .desk-checks li, .app .oh .desk-stores li, .app .oh .desk-asks li {
+  margin: 0 !important; border: none !important; border-top: 1px solid var(--pro-line) !important; border-radius: 0 !important; box-shadow: none !important;
+  background: transparent !important; padding: 0.65rem 0.85rem !important; transform: none !important;
+}
+.app .oh .desk-checks li:first-child, .app .oh .desk-stores li:first-child, .app .oh .desk-asks li:first-child { border-top: none !important; }
+.app .oh .desk-checks li { display: flex; gap: 0.7rem; align-items: flex-start; }
+.app .oh .desk-checks li::before, .app .oh .desk-stores li::before { display: none !important; }
+.app .oh .desk-checks li.act { background: var(--pro-bad-soft) !important; }
+.app .oh .desk-checks li.look { background: var(--pro-warn-soft) !important; }
+.app .oh .desk-checks b { font-size: 13.5px; color: var(--pro-ink-0); }
+.app .oh .desk-checks p { margin: 2px 0 0; font-size: 12.5px; color: var(--pro-ink-2); }
+.app .oh .rc-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: none !important; margin-top: 6px; background: var(--pro-ink-3); box-shadow: none !important; }
+.app .oh .rc-dot.good { background: var(--pro-good); } .app .oh .rc-dot.look { background: var(--pro-warn); } .app .oh .rc-dot.act { background: var(--pro-bad); }
+.app .oh .rc-sec > header .rc-dot { margin-top: 0; }
+.app .oh .desk-stores li { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.6rem; align-items: center; }
+.app .oh .desk-stores label { display: flex; align-items: center; gap: 0.55rem; min-width: 0; font-size: 13.5px; font-weight: 550; color: var(--pro-ink-0); }
+.app .oh .desk-stores label span { color: var(--pro-ink-0) !important; overflow-wrap: anywhere; }
+.app .oh .desk-stores .lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--pro-ink-3); flex: none; box-shadow: none; }
+.app .oh .desk-stores .lamp.on { background: var(--pro-good); }
+.app .oh .desk-stores em { font-style: normal; font-size: 12.5px; color: var(--pro-ink-3); white-space: nowrap; }
+.app .oh .desk-stores button { padding: 0.35rem 0.7rem !important; font-size: 12.5px !important; }
+.app .oh .desk-asks li { display: grid; gap: 0.4rem; }
+.app .oh .desk-asks li.bad { background: var(--pro-bad-soft) !important; }
+.app .oh .desk-asks p { margin: 2px 0 0; font-size: 12.5px; color: var(--pro-ink-2); }
+.app .oh .launch-board { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 0.75rem; }
+.app .oh .launch-count, .app .oh .launch-meter { background: #11141A !important; border: 1px solid var(--pro-line) !important; box-shadow: none !important; border-radius: var(--pro-r-sm) !important; color: var(--pro-ink-0) !important; padding: 0.9rem !important; }
+.app .oh .launch-count::before { display: none !important; }
+.app .oh .launch-count b { color: var(--pro-ink-0) !important; font-family: var(--lq-ui) !important; }
+.app .oh .launch-count span { color: var(--pro-ink-2) !important; }
+.app .oh .rc-sec { box-shadow: none !important; }
+
+/* ─── The old "office" ink look: hard offset shadows, tilts, black frames ─ */
+.app, .app * { --sh: 0 0 0 transparent !important; }
+.app .btn-primary:active, .app .vt-card:hover, .app .lp-day.today, .app .fab, .app .rc-seal { translate: none !important; rotate: none !important; }
+.app .rc.office .rc-verdict, .app .office-head, .app .rc.office .rc-big > div, .app .rc.office .desk-tiles > div, .app .rc.office .docket, .app .rc-big > div, .app .launch-count {
+  background: var(--pro-card) !important; border: 1px solid var(--pro-line) !important; border-radius: var(--pro-r) !important; box-shadow: none !important; color: var(--pro-ink-1) !important;
+}
+.app .rc-verdict h2, .app .launch-count b { color: var(--pro-ink-0) !important; }
+.app .office-head { border-bottom: 1px solid var(--pro-line) !important; }
+.app .fab { background: var(--pro-accent) !important; border: none !important; border-radius: 14px !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important; }
+
+/* ─── Decoration that isn't work: Japanese labels, the sun, the folder tabs ─ */
+.app [lang="ja"], .app .sky, .app .office-file::before { display: none !important; }
+.app .home-greet { color: var(--pro-ink-0) !important; }
+
+/* Loading placeholders: neutral, not warm */
+.app .rc-wait, .app .sk-verdict, .app .rc-verdict { background: var(--pro-card) !important; border: 1px solid var(--pro-line) !important; border-radius: var(--pro-r) !important; box-shadow: none !important; }
+.app .sk-verdict b, .app .rc-wait b { color: var(--pro-ink-0) !important; }
+.app .sk { background: rgba(255, 255, 255, 0.06) !important; border-radius: 6px !important; }
+.app .sk::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent) !important; }
+.app .sk-tile { background: #11141A !important; border-color: var(--pro-line) !important; border-radius: var(--pro-r-sm); }
+.app .sk-verdict .sk-bar { background: rgba(255, 255, 255, 0.06) !important; }
+
+/* Titles were cream (--paper); the control room's own clock header repeats the venture header */
+:root { --paper: #EEF1F5; --cream: #EEF1F5; }
+.app .office-head { display: none !important; }
+.app .rc-tabs small { display: none !important; }
+.app .rc-verdict { align-items: center; }
+
+/* The order panel's head: the old docket was a paper strip with a stamped code */
+.app .oh-detail .dk-head, .app .rc .dk-head { background: none !important; color: var(--pro-ink-1) !important; border: none !important; border-bottom: 1px solid var(--pro-line) !important; padding: 0 0 0.6rem !important; box-shadow: none !important; }
+.app .oh-detail .dk-head::before, .app .oh-detail .dk-head::after { display: none !important; }
+.app .oh-detail .dk-code, .app .rc .dk-code { background: none !important; border: none !important; padding: 0 !important; color: var(--pro-ink-0) !important; transform: none !important; rotate: none !important; box-shadow: none !important; }
+.app .oh-detail .dk-store, .app .oh-detail .dk-amt { color: var(--pro-ink-0) !important; }
+.app .oh-detail .dk-pay { color: var(--pro-ink-3) !important; }
+.app .oh-detail .dk-track { margin: 0.6rem 0 0.2rem; }
+/* Finance split cards: no black wells or side stripes */
+.app .fin-split-col { background: #11141A !important; border: 1px solid var(--pro-line) !important; border-left-width: 1px !important; border-radius: var(--pro-r-sm) !important; }
+.app .fin-split-col.on { border-color: rgba(59, 130, 246, 0.55) !important; }
