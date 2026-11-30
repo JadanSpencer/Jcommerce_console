@@ -6,6 +6,7 @@
 // Data: electron/ops.js signups() (no email, phone or WhatsApp number).
 import React, { useEffect, useState } from 'react';
 import { plural, jmDate, jmTime } from './runnerOps';
+import { SkSection } from './Skeleton';
 
 const MIN = 60 * 1000;
 const SEEN_KEY = 'jc_signups_seen';           // createdAt of the newest sign-up already announced
@@ -86,7 +87,7 @@ export default function Signups({ api, project }) {
   }, [api, project, days]);
 
   if (!api?.signups) return <div className="card rc-sec"><p>Sign-ups need the Mac app. Quit JCommerce Console with ⌘Q and open it again.</p></div>;
-  if (!list) return <div className="card rc-sec"><p>{err || 'Reading sign-ups…'}</p></div>;
+  if (!list) return err ? <div className="card rc-sec"><p>{err}</p></div> : <div role="status" aria-label="Reading sign-ups"><SkSection rows={4}/></div>;
 
   const now = Date.now(), today = jmDate(now);
   const rows = list.filter(u => role === 'all' || u.role === role).sort((a, b) => b.createdAt - a.createdAt);

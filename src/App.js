@@ -3,6 +3,8 @@ import { db, auth } from './firebase';
 import { LANGS, setLanguage, localeOf } from './i18n';
 import RunnerControl, { RunnerWatch } from './RunnerControl';
 import { SignupWatch } from './Signups';
+import ExamSprint, { sprintXP, liveSprintBlocks, SprintAlarm, SPRINT_XP } from './ExamSprint';
+import OrderWatch, { useOrdersWaiting } from './OrderWatch';
 import BackupPanel from './BackupPanel';
 import { backupDocument } from './backupDoc';
 import { PARTS } from './runnerParts';
@@ -311,13 +313,20 @@ function getLast20Weeks(count = 20) {
 const XP_PER_MOVE = 10;
 const XP_PER_STAMP = 2;
 const XP_PER_ROUTINE = 5;
+const XP_PER_BLOCK = 5;
+// Timetable blocks earn from the day marking them off was added
+const XP_BLOCKS_FROM = '2026-11-25';
+// A timetable block can be marked off once it has started, today or yesterday
+// (same window as habits). Exam sprint blocks are scored by the sprint instead.
+const blockTickable = (b, date, todayStr, nowMin) => !b.sprint
+  && date >= addDays(todayStr, -1) && (date < todayStr || (date === todayStr && toMin(b.start) <= nowMin));
 // Stamps and routines earn from the day they were added to XP, not before
 const XP_STAMPS_FROM = '2026-10-29';
 // Every section both earns and costs XP. The rules added on XP_STRICT_FROM
 // never reach back before that day, and nothing is ever taken for today:
 // penalties only land once a day, week or month is over.
 const XP_STRICT_FROM = '2026-10-09';
-function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], timers = [], ventureChecks = [], courses = [], ventureItems = [], ventures = [], finances = [], budgets = [], debts = [], fresh = {}, serviceRounds = [], controlTicks = [], walk = [], settings = [] }) {
+function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], timers = [], ventureChecks = [], courses = [], schedule = [], ventureItems = [], ventures = [], finances = [], budgets = [], debts = [], fresh = {}, serviceRounds = [], controlTicks = [], walk = [], settings = [] }) {
   // A fresh start (settings/xpFresh) counts nothing before its day. Focus time and
   // study topics keep no dates, so those count only what was added after it.
   const since = fresh.since || '';
@@ -370,6 +379,9 @@ function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], ti
     }
   }
   sm += studyPenalty(courses, timers, todos, todayStr, since);
+  // Exam sprint (ExamSprint.js): mandated blocks and topic questions
+  const spx = sprintXP({ courses, schedule, timers, todayStr, since });
+  row('Exam sprint', 'studies', spx.plus, spx.minus, `+${SPRINT_XP.attended} a mandated study block attended, +${SPRINT_XP.mastered} a topic mastered (+${SPRINT_XP.masteredAfterReveal} after reading the solution); −${SPRINT_XP.missed} a block missed, −${SPRINT_XP.wrong} each wrong answer`);
   row('Studies', 'studies', Math.max(0, studyXP(courses, timers, todayStr) - (fresh.studyBase || 0)), sm, '+5 a topic backed by study time; −25 a course under its credit hours in a week, −15 a tutorial and −40 a deadline not done on its day');
 
   // Pipeline: +200 a client won, −5 for each follow-up left past its date
@@ -420,6 +432,10 @@ function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], ti
   row('Stamps', 'ventures', stamps * XP_PER_STAMP, 0, `+${XP_PER_STAMP} a service stamped as checked on the daily rounds`);
   // Control room: +5 for each routine ticked in a venture's control room (daily, weekly, monthly, term)
   row('Control room', 'ventures', controlTicks.filter(c => (c.date || '') >= newFrom).length * XP_PER_ROUTINE, 0, `+${XP_PER_ROUTINE} a control-room routine or checklist job done`);
+  // Timetable: +5 for each block marked done (not exam sprint blocks, which the sprint scores)
+  const blocksFrom = since > XP_BLOCKS_FROM ? since : XP_BLOCKS_FROM;
+  const blocksDone = schedule.filter(b => !b.sprint).reduce((t, b) => t + Object.entries(b.doneOn || {}).filter(([d, v]) => v && d >= blocksFrom && d <= todayStr).length, 0);
+  row('Timetable', 'schedule', blocksDone * XP_PER_BLOCK, 0, `+${XP_PER_BLOCK} a timetable block marked done`);
 
   return rows;
 }
@@ -1479,6 +1495,7 @@ function SignIn() {
 }
 
 function App() {
+  const ordersWaiting = useOrdersWaiting(); // Runner orders waiting on the owner (OrderWatch.js)
   const [tab, setTab] = useState('dashboard');
   // Pipeline, Outreach and JAXON are one Sales section now: Today, Deals, Finder.
   // Old links to 'outreach' or 'jaxon' land on the right tab.
@@ -1800,6 +1817,10 @@ function App() {
     if (date > todayStr || date < addDays(todayStr, -1)) return;
     await update('habits', habit.id, { completions: {...(habit.completions||{}), [date]: !habit.completions?.[date]} });
   };
+  const toggleBlock = async (block, date) => {
+    if (date > todayStr || date < addDays(todayStr, -1) || block.sprint) return;
+    await update('schedule', block.id, { doneOn: { ...(block.doneOn || {}), [date]: !block.doneOn?.[date] } });
+  };
   const toggleTodo  = async (todo) => {
     const done = !todo.doneOn?.[todayStr];
     await update('todos', todo.id, { doneOn: {...(todo.doneOn||{}), [todayStr]: done} });
@@ -1967,7 +1988,7 @@ function App() {
   // paidLeads and openLeads passed as props from App useMemo
   const habitsToday = habits.length ? Math.round(habits.filter(h=>h.completions?.[todayStr]).length/habits.length*100) : 0;
   const freshDoc = settings.find(x => x.key === 'xpFresh');
-  const xpData = { habits, leads, todos, todayStr, goals, journal, timers, ventureChecks, courses, ventureItems, ventures, finances, budgets, debts, fresh: freshDoc || {}, serviceRounds, controlTicks, walk, settings };
+  const xpData = { habits, leads, todos, todayStr, goals, journal, timers, ventureChecks, courses, schedule, ventureItems, ventures, finances, budgets, debts, fresh: freshDoc || {}, serviceRounds, controlTicks, walk, settings };
   // Fresh start: XP counts again from 0, from today. History is kept; only the score restarts.
   // createdAt matters: settings load ordered by it, and a doc without it never reaches the app.
   const freshStart = async () => {
@@ -2149,8 +2170,12 @@ function App() {
       {live && <Petals/>}
       {DESKTOP?.venture?.ops && <RunnerWatch api={DESKTOP.venture} notify={RUNNER_NOTIFY}/>}
       {DESKTOP?.venture?.signups && <SignupWatch api={DESKTOP.venture} notify={RUNNER_NOTIFY}/>}
+      <SprintAlarm courses={courses} schedule={schedule} timers={timers} notify={RUNNER_NOTIFY || ((title, body) => window.Notification?.permission === 'granted' && new window.Notification(title, { body }))}/>
+      {DESKTOP?.venture?.orderPing && <OrderWatch api={DESKTOP.venture} notify={RUNNER_NOTIFY} badge={DESKTOP.badge}/>}
       <StatusBar onNav={setTab} items={(() => {
         const out = [], days = d => Math.round((parseLocal(d) - parseLocal(todayStr)) / 864e5), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+        liveSprintBlocks(courses, schedule, timers).forEach(({ b, got, need }) => out.push({ t: `Mandated study now: ${b.title} · ${Math.round(got / 60)} of ${Math.round(need / 60)} min on the timer`, tab: 'studies', lv: 'hot' }));
+        if (ordersWaiting > 0) out.push({ t: `${ordersWaiting} Runner order${ordersWaiting === 1 ? ' needs' : 's need'} you: open the Order desk`, tab: 'ventures', lv: 'hot' });
         ventures.filter(v => v.launchDate && v.stage !== 'Paused').forEach(v => {
           const n = days(v.launchDate);
           if (n >= 0) out.push({ t: n === 0 ? `${v.name} opens today` : `${v.name} opens in ${pl(n, 'day')}`, tab: 'ventures', lv: n <= 3 ? 'hot' : '' });
@@ -2208,7 +2233,7 @@ function App() {
         {tab==='pipeline' && <SalesBar tab={salesTab} onTab={setSalesTab} leads={leads} queue={queue} settings={settings} todayStr={todayStr} finder={JAXON_ON}/>}
         {tab==='pipeline' && salesTab==='today' && <Outreach onOpenDeal={id => { setDealOpen(id); setSalesTab('deals'); }} leads={leads} queue={queue} settings={settings} todayStr={todayStr} onAddLead={d => add('leads', d)} onUpdateLead={(id, d) => update('leads', id, d)} onQueueUpdate={(id, d) => update('jaxon_queue', id, d)}/>}
         {tab==='dashboard' && <OfficeShelf items={navItems.filter(n => n.group)} onOpen={setTab} counts={{ pipeline: leads.length, ventures: ventures.length, habits: habits.length, studies: courses.length, goals: goals.length }}/>}
-        {tab==='dashboard' && <Dashboard invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused').map(v => {
+        {tab==='dashboard' && <Dashboard invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} onToggleBlock={toggleBlock} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused').map(v => {
           const steps = ventureItems.filter(i => i.ventureId === v.id && i.kind === 'move' && i.phase === 'launch' && i.due && !i.done);
           return { name: v.name, daysLeft: Math.round((parseLocal(v.launchDate) - parseLocal(todayStr)) / 864e5), today: steps.filter(x => x.due === todayStr).length, late: steps.filter(x => x.due < todayStr).length };
         })} venturesUnchecked={ventures.filter(v => v.stage !== 'Paused' && !ventureChecks.some(c => c.date === todayStr && (!c.ventureId || c.ventureId === v.id))).map(v => v.name)} courses={courses} balance={balanceDoc?.targets} onSetBalance={setBalance}/>}
@@ -2219,9 +2244,10 @@ function App() {
         {tab==='focus'    && <Focus ventures={ventures} timers={timers} todayStr={todayStr} onAdd={d=>add('timers',d)} onUpdate={(id,d)=>update('timers',id,d)} onDelete={id=>remove('timers',id)} onStart={startTimer} onPause={pauseTimer} courses={courses}/>}
         {tab==='studies'  && <Studies todos={todos} onToggleTodo={toggleTodo} onAddTask={d => add('todos', { addedDate: todayStr, ...d, doneOn: {} })} courses={courses} timers={timers} schedule={schedule} todayStr={todayStr} balance={balanceDoc?.targets} onSetBalance={setBalance}
           onAdd={d=>add('courses',d)} onUpdate={(id,d)=>update('courses',id,d)} onDelete={removeCourse}
-          onAddTimer={d=>add('timers',d)} onStartTimer={startTimer} onPauseTimer={pauseTimer}/>}
+          onAddTimer={d=>add('timers',d)} onStartTimer={startTimer} onPauseTimer={pauseTimer}
+          onAddBlock={d=>add('schedule',d)} onDeleteBlock={id=>remove('schedule',id)}/>}
         {tab==='todos'    && <Todos todos={todos} todayStr={todayStr} onAdd={d=>add('todos',{addedDate:todayStr,...d,doneOn:{}})} onUpdate={(id,d)=>update('todos',id,d)} onDelete={id=>remove('todos',id)} onToggle={toggleTodo}/>}
-        {tab==='schedule' && <Schedule schedule={schedule} onAdd={d=>add('schedule',d)} onUpdate={(id,d)=>update('schedule',id,d)} onDelete={id=>remove('schedule',id)}/>}
+        {tab==='schedule' && <Schedule schedule={schedule} onToggleBlock={toggleBlock} onAdd={d=>add('schedule',d)} onUpdate={(id,d)=>update('schedule',id,d)} onDelete={id=>remove('schedule',id)}/>}
         {tab==='finance'  && <Finance ventures={ventures} debts={debts} onSaveDebt={d => { const { id, createdAt, ...data } = d; return id ? update('debts', id, data) : add('debts', data); }} onDeleteDebt={id => remove('debts', id)} finances={finances} leads={leads} budgets={budgets} level={level} onAdd={addFinance} onStartOver={startFinancesOver} invoices={invoices} invoiceApi={invoiceApi} onUpdate={(id,d)=>update('finances',id,d)} onDelete={id=>remove('finances',id)} onSetBudget={setBudget}/>}
         {tab==='goals'    && <Goals goals={goals} finances={finances} leads={leads} timers={timers} todayStr={todayStr} onAdd={d=>add('goals',d)} onUpdate={(id,d)=>update('goals',id,d)} onDelete={id=>remove('goals',id)}/>}
         {JAXON_ON && tab==='pipeline' && salesTab==='finder' && <JaxonDashboard leadSearches={leadSearches} queue={queue} logs={logs} briefings={briefings} todayStr={todayStr} onApprove={id=>update('jaxon_queue',id,{status:'approved'})} onReject={id=>update('jaxon_queue',id,{status:'rejected'})}/>}
@@ -2231,7 +2257,7 @@ function App() {
             if (doc) update('service_rounds', doc.id, { done: { ...(doc.done || {}), [serviceId]: !doc.done?.[serviceId] } });
             else add('service_rounds', { ventureId, date: todayStr, done: { [serviceId]: true } });
           }}
-          leads={leads} timers={timers} onNav={setTab} ventures={ventures} finances={finances} onAddFinance={addFinance} services={ventureServices_} checks={ventureChecks} items={ventureItems} todayStr={todayStr}
+          leads={leads} timers={timers} onNav={setTab} ventures={ventures} finances={finances} onAddFinance={addFinance} onDeleteFinance={id => remove('finances', id)} services={ventureServices_} checks={ventureChecks} items={ventureItems} todayStr={todayStr}
           onSaveVenture={d => { const { id, ...data } = d; id ? update('ventures', id, data) : add('ventures', data); }}
           onDeleteVenture={v => {
             const firstId = [...ventures].sort((x, y) => (x.createdAt?.seconds ?? Infinity) - (y.createdAt?.seconds ?? Infinity))[0]?.id;
@@ -2477,7 +2503,7 @@ function TideRow({ tag, color, text, compact }) {
 // Pulls every section together into one answer: what to do next, and whether
 // you're on track. Everything here is read from the same data the other
 // sections use, so the two never disagree.
-function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, goals, timers, journal, courses = [], balance, onSetBalance, venturesUnchecked = [], launchToday = [], ledger = [], freshSince = '', onFreshStart, debts = [], lastBackup = '', onBackup, todayStr, xp, level, progress, xpInLevel,
+function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, onToggleBlock, goals, timers, journal, courses = [], balance, onSetBalance, venturesUnchecked = [], launchToday = [], ledger = [], freshSince = '', onFreshStart, debts = [], lastBackup = '', onBackup, todayStr, xp, level, progress, xpInLevel,
   onToggleHabit, onToggleTodo, onAddTodo, onSaveJournal, onNav, onStartTimer }) {
   const [taskDraft, setTaskDraft] = useState('');
   const { confirm, ConfirmUI } = useConfirm();
@@ -2675,12 +2701,15 @@ function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, go
             {blocks.map(b => {
               const state = toMin(b.end) <= nowMin ? 'past' : toMin(b.start) <= nowMin ? 'now' : b === nextBlock ? 'next' : '';
               return (
-                <div key={b.id} className={`home-block ${state}`} style={{ '--c': SCHED_HEX[calOf(b)] }}>
+                <div key={b.id} className={`home-block ${state} ${b.doneOn?.[todayStr] ? 'done' : ''}`} style={{ '--c': SCHED_HEX[calOf(b)] }}>
                   <span className="home-block-time">{fmtTime(b.start)}</span>
                   <span className="home-block-bar"/>
                   <span className="home-block-title">{b.title}</span>
-                  {state === 'now' && <span className="agenda-badge" style={{ '--c': SCHED_HEX[calOf(b)] }}>Now</span>}
-                  {state === 'next' && <span className="home-next">next</span>}
+                  <span className="home-block-end">
+                    {state === 'now' && <span className="agenda-badge" style={{ '--c': SCHED_HEX[calOf(b)] }}>Now</span>}
+                    {state === 'next' && <span className="home-next">next</span>}
+                    <BlockTick b={b} date={todayStr} todayStr={todayStr} nowMin={nowMin} onToggle={onToggleBlock}/>
+                  </span>
                 </div>
               );
             })}
@@ -4141,7 +4170,7 @@ function BalanceCard({ schedule, timers, todayStr, targets, onSetTargets }) {
   );
 }
 
-function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedule, todayStr, balance, onSetBalance, onAdd, onUpdate, onDelete, onAddTimer, onStartTimer, onPauseTimer }) {
+function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedule, todayStr, balance, onSetBalance, onAdd, onUpdate, onDelete, onAddTimer, onStartTimer, onPauseTimer, onAddBlock, onDeleteBlock }) {
   const { confirm, ConfirmUI } = useConfirm();
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null);
@@ -4304,6 +4333,9 @@ function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedul
             </div>
             {st.behind && <div className="goal-warn" style={{ marginTop: '0.5rem' }}>Behind. {Math.round(st.elapsed * 100)}% of the term is gone and {Math.round(st.pct * 100)}% of the syllabus is covered.</div>}
           </div>
+
+          <ExamSprint course={course} schedule={schedule} timers={timers} todayStr={todayStr} onUpdateCourse={d => onUpdate(course.id, d)}
+            onAddBlock={onAddBlock} onDeleteBlock={onDeleteBlock} onAddTimer={onAddTimer} onStartTimer={onStartTimer} onPauseTimer={onPauseTimer}/>
 
           <div className="grid-2">
             <div className="fin-tile"><span>Time studied</span><b>{fmtHM(st.focusSec)}</b><span className="fin-delta">on linked timers</span></div>
@@ -4530,7 +4562,21 @@ function layoutDay(blocks) {
   return out;
 }
 
-function Schedule({schedule,onAdd,onUpdate,onDelete}) {
+// The round tick on a timetable block. A span, since it sits inside the block's own button.
+function BlockTick({ b, date, todayStr, nowMin, onToggle }) {
+  if (!onToggle || !blockTickable(b, date, todayStr, nowMin)) return null;
+  const done = !!b.doneOn?.[date];
+  const fire = e => { e.stopPropagation(); e.preventDefault(); onToggle(b, date); };
+  return (
+    <span role="checkbox" aria-checked={done} tabIndex={0} className={`blk-tick ${done ? 'on' : ''}`}
+      title={done ? 'Done. Tap to undo' : `Mark done (+${XP_PER_BLOCK} XP)`}
+      onClick={fire} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fire(e); }}>
+      {done && <Icon d="M20 6L9 17l-5-5" size={11} strokeWidth={3}/>}
+    </span>
+  );
+}
+
+function Schedule({schedule,onAdd,onUpdate,onDelete,onToggleBlock}) {
   const { confirm, ConfirmUI } = useConfirm();
   const todayStr = localDateStr();
   const [view, setView]     = useState(window.innerWidth >= 760 ? 'week' : 'day');
@@ -4562,10 +4608,8 @@ function Schedule({schedule,onAdd,onUpdate,onDelete}) {
     hours[calOf(b)] = (hours[calOf(b)] || 0) + Math.max(0, toMin(b.end) - toMin(b.start)) / 60;
   }));
 
-  // Visible hour range — at least 7am–7pm, stretched to fit the week's events
-  const weekBlocks = week.flatMap(d => d.blocks);
-  const startH = Math.max(0,  Math.min(7,  ...weekBlocks.map(b => Math.floor(toMin(b.start) / 60))));
-  const endH   = Math.min(24, Math.max(19, ...weekBlocks.map(b => Math.ceil(toMin(b.end) / 60))));
+  // Visible hour range: the whole day, midnight to midnight
+  const startH = 0, endH = 24;
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
   const sun = weekDates[6];
@@ -4601,7 +4645,7 @@ function Schedule({schedule,onAdd,onUpdate,onDelete}) {
     const state = date < todayStr || (isToday && toMin(b.end) <= nowMin) ? 'past'
       : isToday && toMin(b.start) <= nowMin ? 'now' : '';
     return (
-      <button className={`agenda-item ${state} ${compact ? 'compact' : ''}`} style={{ '--c': SCHED_HEX[calOf(b)] }} onClick={() => setForm(b)}>
+      <button className={`agenda-item ${state} ${compact ? 'compact' : ''} ${b.doneOn?.[date] ? 'done' : ''}`} style={{ '--c': SCHED_HEX[calOf(b)] }} onClick={() => setForm(b)}>
         <span className="agenda-time"><span>{fmtTime(b.start)}</span><span className="end">{fmtTime(b.end)}</span></span>
         <span className="agenda-bar"/>
         <span className="agenda-main">
@@ -4612,7 +4656,10 @@ function Schedule({schedule,onAdd,onUpdate,onDelete}) {
             {clash && <span className="warn"> · overlaps</span>}
           </span>
         </span>
-        {state === 'now' && <span className="agenda-badge">Now</span>}
+        <span className="agenda-end">
+          {state === 'now' && <span className="agenda-badge">Now</span>}
+          <BlockTick b={b} date={date} todayStr={todayStr} nowMin={nowMin} onToggle={onToggleBlock}/>
+        </span>
       </button>
     );
   };
@@ -4673,10 +4720,11 @@ function Schedule({schedule,onAdd,onUpdate,onDelete}) {
                   const h = Math.max(22, (toMin(b.end) - toMin(b.start)) / 60 * HOUR_PX - 3);
                   return (
                     <button key={b.id}
-                      className={`sched-ev ${h < 40 ? 'short' : ''} ${cols >= 3 ? 'narrow' : ''} ${d.clashes.has(b.id) ? 'clash' : ''} ${d.date < todayStr || (d.date === todayStr && toMin(b.end) <= nowMin) ? 'past' : ''}`}
+                      className={`sched-ev ${b.doneOn?.[d.date] ? 'done' : ''} ${h < 40 ? 'short' : ''} ${cols >= 3 ? 'narrow' : ''} ${d.clashes.has(b.id) ? 'clash' : ''} ${d.date < todayStr || (d.date === todayStr && toMin(b.end) <= nowMin) ? 'past' : ''}`}
                       style={{ top, height: h, left: `calc(${col / cols * 100}% + 3px)`, width: `calc(${100 / cols}% - 6px)`, '--c': SCHED_HEX[calOf(b)] }}
                       onClick={e => { e.stopPropagation(); setForm(b); }}
                       title={`${b.title}\n${fmtTime(b.start)} – ${fmtTime(b.end)} · ${calOf(b)}`}>
+                      <BlockTick b={b} date={d.date} todayStr={todayStr} nowMin={nowMin} onToggle={onToggleBlock}/>
                       <span className="ev-title">{b.title}</span>
                       <span className="ev-time">{fmtTime(b.start)} – {fmtTime(b.end)}</span>
                     </button>
@@ -7550,7 +7598,7 @@ function launchPlan(v, items, todayStr) {
   };
 }
 
-function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, onRoutineTick, ventures, finances = [], onAddFinance, services, checks, items, todayStr, onSaveVenture, onDeleteVenture, onSaveService, onDeleteService, onSaveCheck, onSaveItem, onDeleteItem, onAddTodo }) {
+function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, onRoutineTick, ventures, finances = [], onAddFinance, onDeleteFinance, services, checks, items, todayStr, onSaveVenture, onDeleteVenture, onSaveService, onDeleteService, onSaveCheck, onSaveItem, onDeleteItem, onAddTodo }) {
   const api = DESKTOP?.venture;
   const { confirm, ConfirmUI } = useConfirm();
   const acrossPager = usePager(6), comingPager = usePager(6);
@@ -7626,6 +7674,7 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
         onEdit={() => setForm(current)}
         client={leads.find(l => l.id === current.clientId) || null} onNav={onNav}
         ledger={finances.filter(f => f.ventureId === current.id || (current.clientId && f.pipelineLeadId === current.clientId))}
+        onAddFinance={onAddFinance} onDeleteFinance={onDeleteFinance}
         focusSec={timers.filter(t => t.ventureId === current.id).reduce((t, x) => t + timerElapsed(x, Date.now()), 0)}
         rounds={rounds.find(r => r.ventureId === current.id)?.done || {}} onToggleRound={id => onToggleRound(current.id, id)}
         bills={finances.filter(f => f.ventureId === current.id && f.type === 'expense')} onAddBill={d => onAddFinance({ ...d, scope: 'work', ventureId: current.id })}
@@ -7650,8 +7699,17 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
     ...(() => { const w = data[v.id]?.o?.site; return w?.expires && w.expires <= addDays(todayStr, 45) && !of(services, v).some(s => s.serviceId === 'domain' && s.renewsOn) ? [{ v, date: w.expires, text: `${w.domain} expires`, kind: 'Bill' }] : []; })(),
   ]).sort((a, b) => a.date.localeCompare(b.date));
 
+  // A health score from the findings: 100 is nothing to do; each urgent thing costs 22, each warning 7
+  const scoreOf = h => Math.max(0, 100 - h.issues.filter(f => f.lv === 'danger').length * 22 - h.issues.filter(f => f.lv !== 'danger').length * 7);
+  const spark = v => {
+    const m = data[v.id]?.money; if (!m?.ok || !health[v.id].hasOrders) return null;
+    return Array.from({ length: 14 }, (_, i) => { const day = addDays(todayStr, i - 13); return m.orders.filter(x => dayKey(x.createdAt) === day && x.status === 'delivered').length; });
+  };
+  const overdueNow = coming.filter(c => c.date < todayStr), upcoming = coming.filter(c => c.date >= todayStr);
+  const markChecked = v => onSaveCheck({ date: todayStr, ventureId: v.id, venture: v.name, issues: health[v.id].issues.length, orders: health[v.id].today ? health[v.id].today.placed : null, platform: health[v.id].today ? health[v.id].today.platform : null });
+
   return (
-    <div className="section venture">
+    <div className="section venture vx">
       {switcher}
       {list.length === 0 ? (
         <div className="card agenda-empty">
@@ -7659,82 +7717,112 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
           <div style={{ marginTop: '0.9rem' }}><button className="btn-primary" onClick={() => setForm({})}><Icons.plus size={13}/> Add your first venture</button></div>
         </div>
       ) : (<>
-        <div className="card hq">
-          <b className="page-seal" lang="ja" aria-hidden="true">本社</b>
-          <div className="hq-main">
-            <div className="hq-role">Parent company · registered sole trader</div>
-            <div className="hq-name">JCommerce & Tech</div>
-            <div className="hq-line">The house every venture below belongs to. {list.length} under it, {list.filter(v => v.stage === 'Live').length} trading.</div>
+        <div className="card vx-hero">
+          <div className="vx-hero-main">
+            <b className="vx-seal" lang="ja" aria-hidden="true">本社</b>
+            <div>
+              <div className="vx-eyebrow">Parent company · registered sole trader</div>
+              <div className="vx-hero-name">Jcommerce &amp; Tech</div>
+              <div className="vx-hero-line">{list.length} venture{list.length === 1 ? '' : 's'} under one roof, {list.filter(v => v.stage === 'Live').length} trading{list.filter(v => v.stage === 'Building').length ? `, ${list.filter(v => v.stage === 'Building').length} being built` : ''}.</div>
+            </div>
           </div>
-          <div className="hq-tree" aria-hidden="true">{list.map(v => <span key={v.id} style={{ '--c': hex(v) }}>{v.name}</span>)}</div>
-        </div>
-        <div className="grid-2">
-          <div className="fin-tile"><span>Ventures</span><b>{list.length}</b><span className="fin-delta">{list.filter(v => v.stage === 'Live').length} live · {list.filter(v => v.stage === 'Building').length} building</span></div>
-          <div className="fin-tile"><span>Needs attention</span><b className={across.some(f => f.lv === 'danger') ? 'bad' : totalIssues ? 'warn' : 'good'}>{totalIssues}</b><span className="fin-delta">across everything</span></div>
-          <div className="fin-tile"><span>Running cost</span><b className={totalMonthly ? 'warn' : ''}>{J(totalMonthly)}</b><span className="fin-delta">a month, from the services you priced</span></div>
-          <div className="fin-tile"><span>{anyOrders ? 'Your cut today' : 'Checked today'}</span><b className="good">{anyOrders ? J(cutToday) : `${list.length - unchecked.length}/${list.length}`}</b><span className="fin-delta">{unchecked.length ? `not read yet: ${unchecked.map(v => v.name).join(', ')}` : 'every daily check read'}</span></div>
+          <div className="vx-kpis">
+            <div><span>Needs you</span><b className={across.some(f => f.lv === 'danger') ? 'bad' : totalIssues ? 'warn' : 'good'}>{totalIssues}</b><em>{across.filter(f => f.lv === 'danger').length} urgent</em></div>
+            <div><span>{anyOrders ? 'Your cut today' : 'Checked today'}</span><b className="good">{anyOrders ? J(cutToday) : `${list.length - unchecked.length}/${list.length}`}</b><em>{anyOrders ? 'from today\'s orders' : unchecked.length ? `${unchecked.length} to read` : 'all read'}</em></div>
+            <div><span>Running cost</span><b>{J(totalMonthly)}</b><em>a month</em></div>
+            <div><span>Next 14 days</span><b className={overdueNow.length ? 'bad' : ''}>{coming.length}</b><em>{overdueNow.length ? `${overdueNow.length} overdue` : 'moves and bills'}</em></div>
+          </div>
         </div>
 
-        <div className="vt-grid">
+        <div className="vx-grid">
           {list.map(v => {
-            const h = health[v.id], d = data[v.id], git = d?.o?.ok ? d.o.git : null;
-            const next = h.moves[0];
+            const h = health[v.id], d = data[v.id], git = d?.o?.ok ? d.o.git : null, next = h.moves[0];
+            const score = scoreOf(h), sp = spark(v), lp = v.launchDate ? launchPlan(v, of(items, v), todayStr) : null;
+            const top = h.issues.slice().sort((a, b) => (a.lv === 'danger' ? 0 : 1) - (b.lv === 'danger' ? 0 : 1))[0];
+            const week = d?.money?.ok ? ventureStats(d.money, Date.now() - 7 * 864e5) : null;
+            const ring = 2 * Math.PI * 26, mood = score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
             return (
-              <button key={v.id} className="card vt-card" style={{ '--c': hex(v) }} onClick={() => setSel(v.id)}>
-                <div className="focus-head">
-                  <div>
-                    <div className="focus-title">{v.name}</div>
-                    <div className="focus-meta">{v.tagline || (v.dir ? v.dir.replace(/^\/Users\/[^/]+/, '~') : 'No project folder')}</div>
+              <div key={v.id} className="card vx-card" style={{ '--c': hex(v) }}>
+                <button className="vx-card-hit" onClick={() => setSel(v.id)} aria-label={`Open ${v.name}`}/>
+                <div className="vx-card-top">
+                  <div className="vx-name-row">
+                    <i className="vx-dot"/>
+                    <div className="vx-name">{v.name}</div>
+                    <span className={`vx-stage s-${(v.stage || 'Building').toLowerCase()}`}>{v.stage || 'Building'}<i lang="ja" aria-hidden="true">{STAGE_JP[v.stage || 'Building']}</i></span>
                   </div>
-                  <span className={`vt-stage s-${(v.stage || 'Building').toLowerCase()}`}>{v.stage || 'Building'}<i lang="ja" aria-hidden="true">{STAGE_JP[v.stage || 'Building']}</i></span>
+                  <div className="vx-tag">{v.tagline || (v.dir ? v.dir.replace(/^\/Users\/[^/]+/, '~') : 'No project folder')}</div>
                 </div>
-                <div className={`vt-health ${h.worst}`}>
-                  {d?.loading ? 'Reading the project…' : h.issues.length ? `${h.issues.length} thing${h.issues.length === 1 ? '' : 's'} need${h.issues.length === 1 ? 's' : ''} you · ${h.issues[0].t}` : h.findings[0].t}
-                </div>
-                <dl className="fin-kv">
-                  {h.today && <div><dt>Today</dt><dd>{h.today.placed} orders · <span className="good">{J(h.today.platform)}</span></dd></div>}
-                  {git && <div><dt>Code</dt><dd className={git.dirty.length || git.ahead ? 'warn' : ''}>{git.dirty.length ? `${git.dirty.length} uncommitted` : git.ahead ? `${git.ahead} not pushed` : 'clean'}{git.commits[0] ? ` · ${ago(git.commits[0].at)}` : ''}</dd></div>}
-                  {v.launchDate && (() => { const lp = launchPlan(v, of(items, v), todayStr); return (
-                    lp.daysLeft < 0
-                      ? <div><dt>Trading</dt><dd className="good">day {1 - lp.daysLeft} · live since {fmtDate(v.launchDate, { month: 'short', day: 'numeric' })}</dd></div>
-                      : <div><dt>Launch</dt><dd className={lp.late.length ? 'bad' : lp.daysLeft <= 3 ? 'warn' : ''}>{lp.daysLeft > 0 ? `in ${lp.daysLeft} day${lp.daysLeft === 1 ? '' : 's'}` : 'today'} · {lp.done}/{lp.steps.length} steps</dd></div>
-                  ); })()}
-                  {d?.money?.ok && (() => { const w = ventureStats(d.money, Date.now() - 7 * 864e5); return (
-                    <div><dt>Last 7 days</dt><dd>{w.delivered} delivered · <span className="good">{J(w.platform)}</span> share{w.cancelled ? ` · ${w.cancelled} cancelled` : ''}</dd></div>
-                  ); })()}
-                  <div><dt>Next move</dt><dd className={next ? (next.due && next.due < todayStr ? 'bad' : '') : 'warn'}>{next ? `${next.title}${next.due ? ` · ${fmtDate(next.due, { month: 'short', day: 'numeric' })}` : ''}` : 'none written'}</dd></div>
-                  <div><dt>Running cost</dt><dd>{h.monthly ? `${J(h.monthly)}/mo` : '—'}</dd></div>
-                </dl>
-                <div className="goal-foot">
-                  <span className={checkedToday(v) ? 'good' : ''}>{checkedToday(v) ? '✓ checked today' : 'not checked today'}</span>
-                  <span>Open ›</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
 
-        <div className="card span-8">
-          <div className="card-label">Across everything</div>
-          {across.length === 0 ? <div className="agenda-empty small">Nothing needs you in any venture.</div> : (
-            <ul className="fin-findings" style={{ borderTop: 'none', marginTop: 0 }}>
-              {pageOf(across, acrossPager(across.length)).map((f, i) => <li key={i} className={f.lv}><button className="link-btn" onClick={() => setSel(f.v.id)}>{f.v.name}</button> · {f.t}</li>)}
-            </ul>
-          )}
-          <Pager pg={acrossPager(across.length)} noun="things"/>
-        </div>
-        <div className="card span-4">
-          <div className="card-label">Next 14 days</div>
-          {coming.length === 0 ? <div className="agenda-empty small">No dated moves or bills coming up.</div> : pageOf(coming, comingPager(coming.length)).map((c, i) => {
-            const n = Math.round((parseLocal(c.date) - parseLocal(todayStr)) / 864e5);
-            return (
-              <div key={i} className="tk-row old">
-                <div className="tk-main"><div className="tk-title">{c.text}</div><div className="tk-note">{c.v.name} · {c.kind} · {fmtDate(c.date, { weekday: 'short', month: 'short', day: 'numeric' })}</div></div>
-                <span className={`tk-due ${n <= 3 ? 'soon' : ''}`}>{n < 0 ? `${-n}d late` : n === 0 ? 'today' : `${n}d`}</span>
+                <div className="vx-body">
+                  <div className={`vx-ring ${mood}`} title="Health: 100 means nothing needs you">
+                    <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" className="track"/><circle cx="32" cy="32" r="26" className="val" style={{ strokeDasharray: ring, strokeDashoffset: ring * (1 - score / 100) }}/></svg>
+                    <b>{d?.loading ? '…' : score}</b><span>{score >= 80 ? 'Healthy' : score >= 50 ? 'Watch' : 'Act'}</span>
+                  </div>
+                  <dl className="vx-stats">
+                    {h.today ? <div><dt>Today</dt><dd>{h.today.placed} order{h.today.placed === 1 ? '' : 's'} · <span className="good">{J(h.today.platform)}</span></dd></div>
+                      : week ? <div><dt>7 days</dt><dd>{week.delivered} delivered · <span className="good">{J(week.platform)}</span></dd></div> : null}
+                    {lp && (lp.daysLeft < 0
+                      ? <div><dt>Trading</dt><dd className="good">day {1 - lp.daysLeft}</dd></div>
+                      : <div><dt>Launch</dt><dd className={lp.late.length ? 'bad' : ''}>{lp.daysLeft > 0 ? `in ${lp.daysLeft}d` : 'today'} · {lp.done}/{lp.steps.length}</dd></div>)}
+                    {git && <div><dt>Code</dt><dd className={git.dirty.length || git.ahead ? 'warn' : ''}>{git.dirty.length ? `${git.dirty.length} uncommitted` : git.ahead ? `${git.ahead} unpushed` : 'clean'}{git.commits[0] ? ` · ${ago(git.commits[0].at)}` : ''}</dd></div>}
+                    <div><dt>Cost</dt><dd>{h.monthly ? `${J(h.monthly)}/mo` : '—'}</dd></div>
+                  </dl>
+                </div>
+
+                {sp ? (
+                  <div className="vx-spark" title="Delivered orders, last 14 days">
+                    {sp.map((n, i) => <i key={i} style={{ height: `${Math.max(6, (n / Math.max(1, ...sp)) * 100)}%` }} className={n ? 'on' : ''}/>)}
+                    <span>{sp.reduce((a, b) => a + b, 0)} delivered · 14 days</span>
+                  </div>
+                ) : lp && lp.daysLeft >= 0 ? (
+                  <div className="vx-progress"><div style={{ width: `${lp.steps.length ? (lp.done / lp.steps.length) * 100 : 0}%` }}/><span>launch plan {lp.steps.length ? Math.round((lp.done / lp.steps.length) * 100) : 0}%</span></div>
+                ) : null}
+
+                <div className={`vx-issue ${top ? top.lv : 'good'}`}>{d?.loading ? 'Reading the project…' : top ? top.t : (h.findings[0]?.t || 'Nothing needs you here.')}</div>
+                {next && <div className="vx-next"><span>Next move</span>{next.title}{next.due ? <em className={next.due < todayStr ? 'bad' : ''}> · {next.due < todayStr ? `${Math.round((parseLocal(todayStr) - parseLocal(next.due)) / 864e5)}d late` : fmtDate(next.due, { month: 'short', day: 'numeric' })}</em> : null}</div>}
+
+                <div className="vx-foot">
+                  {checkedToday(v)
+                    ? <span className="vx-checked">✓ Checked today</span>
+                    : <button className="btn-ghost vx-check" onClick={() => markChecked(v)}>Mark checked</button>}
+                  <button className="vx-open" onClick={() => setSel(v.id)}>Open room <span aria-hidden="true">→</span></button>
+                </div>
               </div>
             );
           })}
-          <Pager pg={comingPager(coming.length)} noun="dates"/>
+          <button className="card vx-add" onClick={() => setForm({})}><Icons.plus size={18}/><span>Add a venture</span><em>A business you run or are building</em></button>
+        </div>
+
+        <div className="vx-two">
+          <div className="card vx-inbox">
+            <div className="vx-sec-head"><span>Needs you</span><em>{across.length ? `${across.filter(f => f.lv === 'danger').length} urgent · ${across.length} in all` : 'all clear'}</em></div>
+            {across.length === 0 ? <div className="agenda-empty small">Nothing needs you in any venture.</div> : (
+              <ul>
+                {pageOf(across, acrossPager(across.length)).map((f, i) => (
+                  <li key={i} className={f.lv}>
+                    <i className="sev" aria-hidden="true"/>
+                    <button className="vx-chip" style={{ '--c': hex(f.v) }} onClick={() => setSel(f.v.id)}>{f.v.name}</button>
+                    <span>{f.t}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Pager pg={acrossPager(across.length)} noun="things"/>
+          </div>
+          <div className="card vx-timeline">
+            <div className="vx-sec-head"><span>Next 14 days</span><em>{coming.length ? `${coming.length} dated` : 'nothing dated'}</em></div>
+            {coming.length === 0 ? <div className="agenda-empty small">No dated moves or bills coming up.</div> : pageOf(coming, comingPager(coming.length)).map((c, i) => {
+              const n = Math.round((parseLocal(c.date) - parseLocal(todayStr)) / 864e5);
+              return (
+                <div key={i} className={`vx-when ${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}`}>
+                  <div className="vx-date"><b>{fmtDate(c.date, { day: 'numeric' })}</b><span>{fmtDate(c.date, { month: 'short' })}</span></div>
+                  <div className="vx-what"><div>{c.text}</div><em><i style={{ '--c': hex(c.v) }}/>{c.v.name} · {c.kind}</em></div>
+                  <span className="vx-due">{n < 0 ? `${-n}d late` : n === 0 ? 'today' : `in ${n}d`}</span>
+                </div>
+              );
+            })}
+            <Pager pg={comingPager(coming.length)} noun="dates"/>
+          </div>
         </div>
       </>)}
       {modal}{ConfirmUI}
@@ -7812,7 +7900,7 @@ function SiteTech({ domain, site }) {
   </>);
 }
 
-function VentureRoom({ v, hex, d, h, reload, client = null, onNav, ledger = [], focusSec = 0, rounds = {}, onToggleRound, bills = [], onAddBill, services, items, checks, checkedToday, todayStr, onEdit, onSaveService, onDeleteService, onSaveCheck, onSaveItem, onDeleteItem, onRoutineTick }) {
+function VentureRoom({ v, hex, d, h, reload, client = null, onNav, ledger = [], onAddFinance, onDeleteFinance, focusSec = 0, rounds = {}, onToggleRound, bills = [], onAddBill, services, items, checks, checkedToday, todayStr, onEdit, onSaveService, onDeleteService, onSaveCheck, onSaveItem, onDeleteItem, onRoutineTick }) {
   const api = DESKTOP.venture;
   const { confirm, ConfirmUI } = useConfirm();
   const o = d?.o, money = d?.money, loading = !!d?.loading;
@@ -7959,26 +8047,38 @@ function VentureRoom({ v, hex, d, h, reload, client = null, onNav, ledger = [], 
   const planPct = plan && plan.steps.length ? Math.round((plan.done / plan.steps.length) * 100) : 0;
 
   return (<>
-      <div className="sched-bar">
-        <div className="sched-range">
-          <i className="vt-dot big" style={{ '--c': hex }}/>
-          <div className="sched-title" style={{ marginLeft: 0 }}>{v.name}</div>
-          <span className={`vt-stage s-${(v.stage || 'Building').toLowerCase()}`}>{v.stage || 'Building'}<i lang="ja" aria-hidden="true">{STAGE_JP[v.stage || 'Building']}</i></span>
+      <div className="card vx-room-head" style={{ '--c': hex }}>
+        <div className="vx-room-top">
+          <div className="vx-room-id">
+            <i className="vx-dot big"/>
+            <div>
+              <div className="vx-room-name">{v.name}</div>
+              {v.tagline && <div className="vx-tag">{v.tagline}</div>}
+            </div>
+            <span className={`vx-stage s-${(v.stage || 'Building').toLowerCase()}`}>{v.stage || 'Building'}<i lang="ja" aria-hidden="true">{STAGE_JP[v.stage || 'Building']}</i></span>
+          </div>
+          <span className="row-gap vx-room-actions">
+            {v.dir && <button className="btn-ghost" onClick={() => api.open(v.dir)} title={v.dir}>Open folder</button>}
+            <button className="btn-ghost" onClick={onEdit}>Edit</button>
+            {v.dir && <button className="btn-ghost" onClick={reload} disabled={loading}>{loading ? 'Reading…' : '↻ Refresh'}</button>}
+          </span>
         </div>
-        <div className="seg">
+        <div className="vx-room-chips">
+          <span className={h.issues.some(f => f.lv === 'danger') ? 'bad' : h.issues.length ? 'warn' : 'good'}>{h.issues.length ? `${h.issues.length} need${h.issues.length === 1 ? 's' : ''} you` : 'Nothing needs you'}</span>
+          <span className={checkedToday ? 'good' : ''}>{checkedToday ? '✓ Checked today' : 'Not checked today'}</span>
+          <span>{moves.length} open move{moves.length === 1 ? '' : 's'}</span>
+          {monthly > 0 && <span>{J(monthly)}/mo running cost</span>}
+          {streak > 1 && <span>{streak}-day check streak</span>}
+        </div>
+        <nav className="vx-room-tabs">
           {tabs.map(([id, label]) => <button key={id} className={view === id ? 'on' : ''} onClick={() => { pickedView.current = true; setView(id); }}>{label}</button>)}
-        </div>
-        <span className="row-gap">
-          {v.dir && <button className="btn-ghost" onClick={() => api.open(v.dir)} title={v.dir}>Open folder</button>}
-          <button className="btn-ghost" onClick={onEdit}>Edit</button>
-          {v.dir && <button className="btn-ghost" onClick={reload} disabled={loading}>{loading ? 'Reading…' : '↻ Refresh'}</button>}
-        </span>
+        </nav>
       </div>
-      {v.tagline && <div className="fin-delta vt-tagline">{v.tagline}</div>}
 
       {view === 'tech' && d?.o?.site?.domain && <SiteTech domain={d.o.site.domain} site={d.o.site}/>}
       {view === 'control' && fbProject && <RunnerControl launchDate={v.launchDate || ''} project={fbProject} dir={v.dir} api={api} Mask={MoodMask} notify={RUNNER_NOTIFY}
-        bills={bills} onRecordPayout={onAddBill} exportFile={RUNNER_EXPORT} onRoutineTick={onRoutineTick}/>}
+        bills={bills} onRecordPayout={onAddBill} exportFile={RUNNER_EXPORT} onRoutineTick={onRoutineTick}
+        ledger={ledger} onAddLedger={onAddFinance ? e => onAddFinance({ ...e, ventureId: v.id, scope: 'work' }) : null} onDeleteLedger={onDeleteFinance}/>}
 
       {view === 'launch' && plan && (<>
         <div className="card lp-hero">

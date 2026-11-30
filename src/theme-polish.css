@@ -1,0 +1,206 @@
+/* ═══════════════════════════════════════════════════════════════════
+   POLISH (27 Nov 2026): loaded last, after theme-lacquer.css.
+   The Runner control room still wore the old "office" look (black
+   2px borders, hard 4px drop shadows, square corners, left stripes,
+   uppercase mono labels), which fought the soft lacquer surfaces on
+   every other page. This layer brings it in line, and fixes layouts
+   that broke: store names cut to "B…", the Runner tab strip running
+   off the edge, the minimised sidebar's cut group labels.
+   Delete this file's import in index.js to go back.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --pl-surface: linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel));
+  --pl-inset: rgba(0, 0, 0, 0.22);
+  --pl-line: var(--lq-line);
+  --pl-line-hi: rgba(255, 240, 225, 0.13);
+  --pl-r: var(--lq-r);
+  --pl-r-sm: var(--lq-r-sm);
+  --pl-r-xs: 8px;
+  --pl-look-tint: rgba(240, 181, 78, 0.08);
+  --pl-act-tint: rgba(255, 107, 94, 0.08);
+  --pl-good-tint: rgba(79, 211, 154, 0.07);
+  --pl-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ─── Sidebar: minimised, the group names become a quiet rule ───── */
+.nav-min .app .nav-group, :root.nav-min .app .nav-group, .app.nav-min .nav-group {
+  font-size: 0 !important; padding: 0.7rem 0.9rem 0.35rem !important;
+}
+.nav-min .app .nav-group::before, :root.nav-min .app .nav-group::before, .app.nav-min .nav-group::before {
+  content: ''; display: block; height: 1px; background: var(--lq-line);
+}
+
+/* ─── Control room: sections are lacquer cards, not black folders ── */
+.app .rc.office .rc-sec, .app .rc.office > .rc-fold, .app .rc.office .rc-bar {
+  background: var(--pl-surface) !important; border: 1px solid var(--pl-line) !important;
+  border-radius: var(--pl-r) !important; box-shadow: var(--lq-shadow) !important;
+}
+.app .rc.office .rc-sec { padding: 0 1.25rem 1.1rem !important; overflow: hidden; }
+.app .rc.office .rc-sec::before { display: none !important; }
+.app .rc.office .rc-sec > header { margin: 0 -1.25rem 0.9rem !important; padding: 0.85rem 1.25rem 0.8rem !important; background: rgba(0, 0, 0, 0.16) !important; border-bottom: 1px solid var(--pl-line) !important; }
+.app .rc.office .rc-sec h3 { font-size: 19px; }
+.app .rc.office .rc-sec h4, .app .rc.office .desk h4 {
+  font-family: var(--lq-ui) !important; font-size: 13px !important; font-weight: 650 !important; letter-spacing: 0 !important;
+  text-transform: none !important; color: var(--lq-ink-0) !important; margin: 1.3rem 0 0.55rem !important;
+}
+.app .rc.office .rc-sec h4::after, .app .rc.office .desk h4::after { background: var(--pl-line) !important; }
+
+/* Status board and front desk */
+.app .rc.office .rc-verdict { border: 1px solid var(--pl-line) !important; border-radius: var(--pl-r) !important; box-shadow: var(--lq-shadow) !important; }
+.app .office-head { border: 1px solid var(--pl-line) !important; border-radius: var(--pl-r) !important; box-shadow: var(--lq-shadow) !important; background: var(--pl-surface) !important; }
+.app .office-plate { border-radius: var(--pl-r-sm); border-width: 1px !important; }
+.app .office-plate::before, .app .office-plate::after { display: none; }
+.app .office-clock b { font-family: var(--lq-title) !important; font-weight: 600 !important; letter-spacing: -0.01em !important; }
+.app .office-chip { border-radius: var(--pl-r-sm) !important; border: 1px solid var(--pl-line) !important; background: var(--pl-inset) !important; }
+.app .office-chip.hot, .app .office-chip.lamp-act { border-color: rgba(255, 107, 94, 0.45) !important; background: var(--pl-act-tint) !important; }
+.app .office-chip[class*="lamp-"] i { border: none !important; }
+
+/* ─── Runner tabs: one tidy row of pills that wraps, nothing cut off ── */
+.app .rc.office .rc-tabs {
+  flex-wrap: wrap; gap: 0.35rem !important; padding: 0.35rem !important; margin: 0.5rem 0 0 !important;
+  border: 1px solid var(--pl-line) !important; border-radius: calc(var(--pl-r) + 2px) !important; background: var(--pl-inset) !important; overflow: visible;
+}
+.app .rc.office .rc-tabs button {
+  padding: 0.45rem 0.8rem !important; border: 1px solid transparent !important; border-radius: var(--pl-r-sm) !important;
+  background: none !important; color: var(--lq-ink-2) !important; font: 550 13px var(--lq-ui) !important;
+  transition: background 0.15s var(--pl-ease), color 0.15s var(--pl-ease), border-color 0.15s var(--pl-ease) !important;
+}
+.app .rc.office .rc-tabs button small { font: 500 10.5px var(--lq-ui) !important; color: var(--lq-ink-3) !important; font-variant-numeric: tabular-nums; }
+.app .rc.office .rc-tabs button:hover { background: var(--lq-panel-hi) !important; color: var(--lq-ink-0) !important; }
+.app .rc.office .rc-tabs button.on {
+  background: linear-gradient(180deg, rgba(226, 190, 114, 0.16), rgba(226, 190, 114, 0.08)) !important;
+  border-color: rgba(226, 190, 114, 0.28) !important; color: #F7E7C3 !important;
+}
+.app .rc.office .rc-tabs button.on small { color: var(--lq-gold) !important; }
+.app .rc.office .rc-tabs + * { margin-top: 0.9rem !important; }
+
+/* ─── Memo slips (things to do): tinted, no stripe, no tilted stamp ── */
+.app .rc.office .rc-item {
+  border: 1px solid var(--pl-line) !important; border-radius: var(--pl-r-sm) !important; background: var(--pl-inset) !important;
+  padding: 0.85rem 1rem 0.55rem !important;
+}
+.app .rc.office .rc-item.act { background: var(--pl-act-tint) !important; border-color: rgba(255, 107, 94, 0.3) !important; }
+.app .rc.office .rc-item.look, .app .rc.office .rc-item.unknown { background: var(--pl-look-tint) !important; border-color: rgba(240, 181, 78, 0.24) !important; }
+.app .rc.office .rc-tag {
+  rotate: 0deg !important; justify-self: start; align-self: start; font: 650 11.5px var(--lq-ui) !important; letter-spacing: 0 !important; text-transform: none !important;
+  padding: 0.25rem 0.6rem !important; border-radius: 999px !important; border: 1px solid currentColor !important; background: none !important; box-shadow: none !important;
+}
+.app .rc.office .rc-tag.act { color: #FFB3AB !important; } .app .rc.office .rc-tag.look, .app .rc.office .rc-tag.unknown { color: #F7D892 !important; }
+.app .rc.office .rc-tag.info { color: var(--lq-gold) !important; }
+.app .rc.office .rc-item b { font-family: var(--lq-ui) !important; font-weight: 650; color: var(--lq-ink-2); margin-right: 0.35rem; }
+.app .rc.office .rc-next b { color: var(--lq-gold) !important; }
+
+/* ─── Counters: number on top, the word under it ──────────────────── */
+.app .rc.office .rc-big > div, .app .rc.office .desk-tiles > div {
+  flex-direction: column !important; justify-content: flex-start !important; gap: 0.15rem !important;
+  padding: 0.8rem 0.95rem 0.75rem !important; min-height: 0 !important;
+  background: var(--pl-inset) !important; border: 1px solid var(--pl-line) !important; border-radius: var(--pl-r-sm) !important; box-shadow: none !important;
+}
+.app .rc.office .rc-big b, .app .rc.office .desk-tiles b {
+  padding: 0 !important; font-family: var(--lq-title) !important; font-weight: 600 !important; letter-spacing: -0.02em !important; color: var(--lq-ink-0);
+  font-variant-numeric: tabular-nums;
+}
+.app .rc.office .desk-tiles b { font-size: 30px !important; line-height: 1.05 !important; }
+.app .rc.office .rc-big span, .app .rc.office .desk-tiles span {
+  order: 2; padding: 0 !important; background: none !important; border: none !important;
+  font: 550 12.5px var(--lq-ui) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--lq-ink-2) !important;
+}
+.app .rc.office .desk-tiles > div.look, .app .rc.office .rc-big .bad { border-color: rgba(240, 181, 78, 0.4) !important; background: var(--pl-look-tint) !important; }
+.app .rc.office .desk-tiles > div.look b { color: #F7D892 !important; }
+.app .rc.office .rc-tiles .fin-tile { border-top-width: 1px !important; border-radius: var(--pl-r-sm) !important; }
+.app .rc.office .rc-tiles .fin-tile > span:first-child { text-transform: none !important; letter-spacing: 0 !important; font: 600 12px var(--lq-ui) !important; color: var(--lq-ink-2) !important; }
+.app .rc.office .rc-tiles .fin-tile b { font-family: var(--lq-title) !important; font-weight: 600 !important; }
+
+/* Tables */
+.app .rc.office .rc-table { border-radius: var(--pl-r-sm); overflow: hidden; }
+.app .rc.office .rc-table th { text-transform: none !important; letter-spacing: 0 !important; font: 600 12px var(--lq-ui) !important; color: var(--lq-ink-2) !important; background: rgba(0, 0, 0, 0.2) !important; }
+
+/* Notes, inputs, buttons: rounded like the rest of the console */
+.app .rc.office .rc-note { border-width: 1px !important; border-radius: var(--pl-r-sm) !important; }
+.app .rc.office .input { border-radius: var(--pl-r-xs) !important; border-width: 1px !important; background: rgba(0, 0, 0, 0.3) !important; }
+.app .rc.office .input:focus { border-color: rgba(226, 190, 114, 0.55) !important; box-shadow: 0 0 0 3px rgba(226, 190, 114, 0.12); }
+.app .rc.office .btn-ghost, .app .rc.office .btn-primary { border-radius: var(--pl-r-xs) !important; }
+.app .rc.office .desk-chat { border-left-width: 1px !important; border-radius: var(--pl-r-sm) !important; }
+
+/* ─── Order desk: trays and dockets ──────────────────────────────── */
+.app .rc.office .desk h4.tray b {
+  border-radius: 999px; font: 650 12px var(--lq-ui) !important; padding: 1px 9px !important;
+  background: var(--lq-gold-soft) !important; color: var(--lq-gold) !important;
+}
+.app .rc.office .tray-store h4.tray b, .app .rc.office .tray-runner h4.tray b, .app .rc.office .tray-door h4.tray b, .app .rc.office .tray-answer h4.tray b {
+  background: rgba(240, 181, 78, 0.16) !important; color: #F7D892 !important;
+}
+.app .rc.office .docket {
+  border: 1px solid var(--pl-line) !important; border-radius: var(--pl-r) !important; box-shadow: var(--lq-shadow) !important;
+  background: rgba(0, 0, 0, 0.26) !important; transition: border-color 0.2s var(--pl-ease);
+}
+.app .rc.office .docket:hover { border-color: var(--pl-line-hi) !important; }
+.app .rc.office .docket.store, .app .rc.office .docket.runner, .app .rc.office .docket.door, .app .rc.office .docket.answer { border-color: rgba(240, 181, 78, 0.38) !important; }
+.app .dk-head { border-bottom: 1px dashed rgba(29, 15, 11, 0.35) !important; }
+.app .docket.store .dk-head, .app .docket.runner .dk-head, .app .docket.door .dk-head { box-shadow: none !important; padding-left: 0.9rem !important; }
+.app .dk-code { border-radius: 6px; border-width: 1px !important; font-family: var(--lq-ui) !important; font-weight: 650 !important; }
+.app .dk-amt { font-family: var(--lq-title) !important; font-weight: 650 !important; }
+.app .dk-track li i { background: #141010 !important; }
+
+/* Runner team: the orders you are running, at the top of the desk */
+.app .desk-mine {
+  margin: 0 0 1rem; padding: 0.9rem 1rem 0.4rem; border-radius: var(--pl-r);
+  border: 1px solid rgba(226, 190, 114, 0.3); background: linear-gradient(180deg, rgba(226, 190, 114, 0.09), rgba(226, 190, 114, 0.03));
+}
+.app .desk-mine > header { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.app .desk-mine > header b { font: 650 18px var(--lq-title); color: #F7E7C3; letter-spacing: -0.01em; }
+.app .desk-mine > header span { font-size: 12.5px; color: var(--lq-ink-2); }
+
+/* Launch planner: the date card and meter, soft */
+.app .launch-count { border: none !important; border-radius: var(--pl-r-sm) !important; box-shadow: var(--lq-shadow) !important; overflow: hidden; }
+.app .launch-count::before { border-bottom: none !important; height: 6px !important; }
+.app .launch-count b { font-family: var(--lq-title) !important; font-weight: 650 !important; }
+.app .launch-meter { border-radius: var(--pl-r-sm); border-color: var(--pl-line) !important; background: var(--pl-inset) !important; }
+.app .launch-meter p b { font-family: var(--lq-title) !important; }
+.app .meter i { border: none !important; border-radius: 999px; height: 8px !important; }
+
+/* Launch checks: a tinted row with its dot, no left stripe */
+.app .rc.office .desk-checks li {
+  border-width: 1px !important; border-left-width: 1px !important; border-radius: var(--pl-r-sm) !important;
+  border-color: var(--pl-line) !important; background: var(--pl-good-tint) !important;
+}
+.app .rc.office .desk-checks li.look { background: var(--pl-look-tint) !important; border-color: rgba(240, 181, 78, 0.24) !important; }
+.app .rc.office .desk-checks li.act { background: var(--pl-act-tint) !important; border-color: rgba(255, 107, 94, 0.35) !important; }
+
+/* ─── Stores roster: the name always shows in full ─────────────── */
+.app .rc.office .desk-stores { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; gap: 0.5rem !important; }
+.app .rc.office .desk-stores li {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name walk open" "state walk open";
+  align-items: center; column-gap: 0.45rem; row-gap: 0.1rem;
+  padding: 0.55rem 0.6rem 0.55rem 0.8rem !important; border: 1px solid var(--pl-line) !important; border-radius: var(--pl-r-sm) !important; background: var(--pl-inset) !important;
+  transition: border-color 0.15s var(--pl-ease), background 0.15s var(--pl-ease);
+}
+.app .rc.office .desk-stores li:hover { border-color: var(--pl-line-hi) !important; }
+.app .rc.office .desk-stores li.picked { border-color: rgba(226, 190, 114, 0.35) !important; background: rgba(226, 190, 114, 0.06) !important; }
+.app .rc.office .desk-stores li label { grid-area: name; min-width: 0; }
+.app .rc.office .desk-stores li label span { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; color: var(--lq-ink-1); }
+.app .rc.office .desk-stores li label span.good { color: var(--lq-ink-0); }
+.app .rc.office .desk-stores li em { grid-area: state; min-width: 0; white-space: normal; overflow-wrap: anywhere; padding-left: calc(16px + 9px + 1rem); font-size: 12px; color: var(--lq-ink-3); }
+.app .rc.office .desk-stores li > button:nth-of-type(1) { grid-area: walk; }
+.app .rc.office .desk-stores li > button:nth-of-type(2) { grid-area: open; }
+.app .rc.office .desk-stores li > button { padding: 0.32rem 0.7rem !important; font-size: 12.5px !important; }
+.app .lamp { border: none !important; }
+
+/* ─── Small things everywhere ─────────────────────────────────────── */
+/* Focus rings you can see on the dark lacquer */
+.app button:focus-visible, .app a:focus-visible, .app input:focus-visible, .app select:focus-visible, .app textarea:focus-visible {
+  outline: 2px solid rgba(226, 190, 114, 0.7) !important; outline-offset: 2px;
+}
+/* Gentle entry for each page and Runner tab */
+@keyframes pl-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.app .rc.office .rc-tabs ~ * { animation: pl-in 0.22s var(--pl-ease) both; }
+/* Scrollbars that match */
+.app *::-webkit-scrollbar { width: 10px; height: 10px; }
+.app *::-webkit-scrollbar-thumb { background: rgba(255, 240, 225, 0.1); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+.app *::-webkit-scrollbar-thumb:hover { background: rgba(255, 240, 225, 0.18); background-clip: padding-box; }
+.app *::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app .rc.office .rc-tabs ~ * { animation: none; }
+  .app .rc.office .rc-tabs button, .app .rc.office .docket, .app .rc.office .desk-stores li { transition: none !important; }
+}

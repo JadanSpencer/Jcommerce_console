@@ -597,7 +597,16 @@ async function findOrder(project, cliToken, { code, id } = {}) {
 // to a runner or take it, move it on, record payment at the door). To do
 // that it reads the customer's first name, where it goes, their note and the
 // items: shown on this Mac only, never stored or logged.
-const DESK_FIELDS = [...ORDER_FIELDS, 'confirmedAt', 'studentName', 'dasherName', 'deliveryAddress.label', 'studentNote', 'items', 'paidBy', 'cashCollectedAt', 'launchOfferNo'];
+// Since 26 Nov 2026 also what's open on an order in progress (Runner functions/src/orderHelp.ts):
+// a change of items (what isn't there, the customer's new list), a cancel request, an order given back.
+const DESK_FIELDS = [...ORDER_FIELDS, 'confirmedAt', 'studentName', 'dasherName', 'deliveryAddress.label', 'studentNote', 'items', 'paidBy', 'cashCollectedAt', 'launchOfferNo',
+  'change', 'cancelRequest', 'releasedAt', 'walkIn', 'lineFeeJmd', 'paidAtStatus', 'transferReceipt'];
+// One order line for the desk: name, quantity, choices and the price the server set.
+const deskLine = x => {
+  const unit = Number(x?.unitPrice ?? x?.menuItem?.price) || 0;
+  const quantity = Number(x?.quantity) || 1;
+  return { name: String(x?.menuItem?.name || x?.name || 'Item').slice(0, 80), quantity, unit, total: unit * quantity, options: String(x?.optionSummary || '').slice(0, 160) };
+};
 async function desk(project, cliToken) {
   if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
   const run = async token => {
@@ -627,8 +636,11 @@ async function desk(project, cliToken) {
       ok: true, at: Date.now(),
       orders: orders.rows.map(row => {
         const { items, movedAt, parent, deliveryAddress, studentName, ...o } = tidyOrder(row);
-        return { ...o, chat: chats[o.id] || null, place: deliveryAddress?.label || '', customer: String(studentName || 'Customer').split(' ')[0],
-          items: (Array.isArray(items) ? items : []).slice(0, 30).map(x => ({ name: String(x?.menuItem?.name || x?.name || 'Item').slice(0, 80), quantity: Number(x?.quantity) || 1 })) };
+        const { change, ...rest } = o;
+        return { ...rest, chat: chats[o.id] || null, place: deliveryAddress?.label || '', customer: String(studentName || 'Customer').split(' ')[0],
+          items: (Array.isArray(items) ? items : []).slice(0, 30).map(deskLine),
+          change: change && change.state ? { state: change.state, missing: Array.isArray(change.missingNames) ? change.missingNames.map(String) : [], note: String(change.note || ''),
+            declinedNote: String(change.declinedNote || ''), proposal: change.proposal ? { totalAmount: Number(change.proposal.totalAmount) || 0, items: (change.proposal.items || []).slice(0, 30).map(deskLine) } : null } : null };
       }).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
       stores: stores.rows.map(x => ({ id: x.id, name: x.name || x.id, open: x.isOpen !== false, phone: x.phone || '', tablet: !!tablet[x.id], alerts: !!tablet[x.id]?.alerts, walkIn: x.walkIn === true, lineFeeJmd: Number(x.lineFeeJmd) || 0 })).sort((a, b) => a.name.localeCompare(b.name)),
       tasks: tasks.rows.map(t => ({ id: t.id, title: String(t.title || ''), place: String(t.placeLabel || ''), priceJmd: Number(t.priceJmd) || 0, runnerPayJmd: Number(t.runnerPayJmd) || 0, status: t.status, poster: String(t.posterName || ''), runner: String(t.runnerName || ''), createdAt: Number(t.createdAt) || 0, neededBy: Number(t.neededBy) || 0, doneAt: Number(t.doneAt) || 0, problem: String(t.disputeReason || '') }))
@@ -636,8 +648,83 @@ async function desk(project, cliToken) {
       bankSet: !!String(bank.doc?.bankDetails || '').trim(),
       runners: runners.rows.filter(u => u.isActive !== false).map(u => ({ id: u.id, name: u.name || 'Runner', phone: u.phone || '', verified: (u.dasherStatus || 'verified') === 'verified', adminRunner: u.adminRunner === true,
         online: !!busy[u.id]?.isOnline, busy: !!busy[u.id]?.activeOrderId })).sort((a, b) => a.name.localeCompare(b.name)),
-      offer: { on: offer.doc?.on === true, given: Number(offer.doc?.given) || 0, max: Number(offer.doc?.max) || 50, startedAt: Number(offer.doc?.startedAt) || 0 },
+      offer: { on: offer.doc?.on === true, given: Number(offer.doc?.given) || 0, max: Number(offer.doc?.max) || 50, startedAt: Number(offer.doc?.startedAt) || 0,
+        round: typeof offer.doc?.round === 'string' ? offer.doc.round : '', storeIds: Array.isArray(offer.doc?.storeIds) ? offer.doc.storeIds.map(String) : [],
+        nightFrom: Number.isInteger(offer.doc?.nightFrom) ? offer.doc.nightFrom : null, nightTo: Number.isInteger(offer.doc?.nightTo) ? offer.doc.nightTo : null },
       transfersToCheck: transfers.rows.length,
+    };
+  };
+  try {
+    const token = await cliToken(false);
+    if (!token) return { ok: false, error: 'This Mac\'s Firebase sign-in has run out.' };
+    try { return await run(token); }
+    catch (e) { if (e.code !== 401) throw e; return await run(await cliToken(true)); }
+  } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
+}
+
+// ── A bank transfer receipt the customer sent (Runner orderHelp.ts sendReceipt) ──
+// Read only: the picture at the order's transferReceipt.path (only under
+// chatImages/<that order>/), as a data URL for the desk to show. Nothing is saved.
+const RECEIPT_MAX_BYTES = 8 * 1024 * 1024;
+async function receiptImage(project, cliToken, { orderId } = {}) {
+  if (!/^[a-z0-9-]+$/.test(project || '') || !/^[A-Za-z0-9_-]{1,128}$/.test(orderId || '')) return { ok: false, error: 'Unknown order' };
+  const run = async token => {
+    const { doc } = await getDoc(project, token, `orders/${orderId}`);
+    const path = String(doc?.transferReceipt?.path || '');
+    if (!new RegExp(`^chatImages/${orderId}/[A-Za-z0-9_-]{1,64}$`).test(path)) return { ok: false, error: 'No receipt on this order' };
+    const r = await fetch(`https://storage.googleapis.com/storage/v1/b/${project}.firebasestorage.app/o/${encodeURIComponent(path)}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+    if (r.status === 401) throw unauthorized();
+    if (!r.ok) return { ok: false, error: r.status === 404 ? 'The picture is gone' : `Could not load the picture (HTTP ${r.status})` };
+    const type = String(r.headers.get('content-type') || '');
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(type)) return { ok: false, error: 'Not a picture' };
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > RECEIPT_MAX_BYTES) return { ok: false, error: 'The picture is too big to show here' };
+    return { ok: true, src: `data:${type};base64,${buf.toString('base64')}`, sentAt: Number(doc.transferReceipt.sentAt) || 0 };
+  };
+  try {
+    const token = await cliToken(false);
+    if (!token) return { ok: false, error: 'This Mac\'s Firebase sign-in has run out.' };
+    try { return await run(token); }
+    catch (e) { if (e.code !== 401) throw e; return await run(await cliToken(true)); }
+  } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
+}
+
+// ── Runner finances ───────────────────────────────────────────────────────
+// Every order from the last `days` days with its money split (what the
+// customer paid, the food, the delivery fee, the runner's share, Runner's
+// share, the line fee and any free delivery) and its stage now; each runner's
+// and admin runner's earnings (delivery shares, admin commissions, coins sold
+// for cash); and cash runners still hold. Open orders come in the desk's
+// shape so the console can step in on any of them. Read when the Finances
+// tab is open (and every 30 seconds while it is), never stored here.
+const FIN_FIELDS = [...DESK_FIELDS, 'dasherPayoutJmd', 'platformFeeJmd', 'deliveryDiscountJmd', 'lineFeeJmd', 'referredByAdmin', 'dasherCreditedAt', 'paidBy', 'cancelNote'];
+async function runnerFinance(project, cliToken, { days = 30 } = {}) {
+  if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
+  const from = Date.now() - Math.min(365, Math.max(1, Number(days) || 30)) * 86400000;
+  const run = async token => {
+    const [orders, runners, admins, commissions, stockTx, dashers] = await Promise.all([
+      query(project, token, { collectionId: 'orders', where: cmp('createdAt', 'GREATER_THAN_OR_EQUAL', num(Math.round(from))), orderBy: 'createdAt', fields: FIN_FIELDS, limit: 3000 }),
+      query(project, token, { collectionId: 'users', where: cmp('role', 'EQUAL', str('dasher')), fields: ['name', 'isActive', 'dasherStatus', 'adminRunner'], limit: 500 }),
+      query(project, token, { collectionId: 'users', where: cmp('role', 'EQUAL', str('admin')), fields: ['name'], limit: 50 }),
+      query(project, token, { collectionId: 'adminCommissions', fields: ['adminUid', 'amountJmd', 'status', 'kind', 'orderId', 'earnedAt'], limit: 3000 }).catch(e => { if (e.code === 401) throw e; return { rows: [] }; }),
+      query(project, token, { collectionId: 'coinStockTx', where: cmp('createdAt', 'GREATER_THAN_OR_EQUAL', num(Math.round(from))), orderBy: 'createdAt', fields: ['runnerUid', 'type', 'amountJmd', 'createdAt'], limit: 3000 }).catch(e => { if (e.code === 401) throw e; return { rows: [] }; }),
+      query(project, token, { collectionId: 'dashers', fields: ['cashOwedJmd', 'totalEarnings', 'totalDeliveries', 'isOnline', 'activeOrderId', 'cancelledRuns', 'releasedRuns'], limit: 500 }),
+    ]);
+    const first = n => String(n || '').split(' ')[0];
+    return {
+      ok: true, at: Date.now(), from, hitLimit: orders.hitLimit,
+      orders: orders.rows.map(row => {
+        const { items, movedAt, parent, deliveryAddress, studentName, change, ...o } = tidyOrder(row);
+        return { ...o, place: deliveryAddress?.label || '', customer: first(studentName) || 'Customer', chat: null,
+          items: (Array.isArray(items) ? items : []).slice(0, 30).map(deskLine),
+          change: change && change.state ? { state: change.state, missing: Array.isArray(change.missingNames) ? change.missingNames.map(String) : [], note: String(change.note || ''),
+            declinedNote: String(change.declinedNote || ''), proposal: change.proposal ? { totalAmount: Number(change.proposal.totalAmount) || 0, items: (change.proposal.items || []).slice(0, 30).map(deskLine) } : null } : null };
+      }),
+      runners: runners.rows.map(u => ({ id: u.id, name: u.name || 'Runner', adminRunner: u.adminRunner === true, active: u.isActive !== false, verified: (u.dasherStatus || 'verified') === 'verified' })),
+      admins: admins.rows.map(u => ({ id: u.id, name: u.name || 'Admin' })),
+      commissions: commissions.rows.map(c => ({ adminUid: c.adminUid, amountJmd: Number(c.amountJmd) || 0, status: c.status, kind: c.kind, orderId: c.orderId, at: Number(c.earnedAt) || 0 })),
+      coinSales: stockTx.rows.filter(t => t.type === 'sell').map(t => ({ runnerUid: t.runnerUid, amountJmd: Math.abs(Number(t.amountJmd) || 0), at: Number(t.createdAt) || 0 })),
+      dashers: Object.fromEntries(dashers.rows.map(d => [d.id, { cashOwedJmd: Number(d.cashOwedJmd) || 0, totalEarnings: Number(d.totalEarnings) || 0, totalDeliveries: Number(d.totalDeliveries) || 0, online: !!d.isOnline, busy: !!d.activeOrderId, cancelledRuns: Number(d.cancelledRuns) || 0, releasedRuns: Number(d.releasedRuns) || 0 }])),
     };
   };
   try {
@@ -653,7 +740,7 @@ async function findUser(project, cliToken, text) {
   if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
   const q = String(text || '').trim();
   if (q.length < 4) return { ok: false, error: 'Type their email or phone number.' };
-  const F = ['name', 'email', 'phone', 'role', 'adminRunner', 'isActive'];
+  const F = ['name', 'email', 'phone', 'role', 'adminRunner', 'isActive', 'dasherStatus', 'dasherRejectReason'];
   const run = async token => {
     const tries = q.includes('@') ? [cmp('email', 'EQUAL', str(q.toLowerCase())), cmp('email', 'EQUAL', str(q))]
       : [cmp('phone', 'EQUAL', str(q)), cmp('phone', 'EQUAL', str(q.replace(/\D/g, ''))), cmp('phone', 'EQUAL', str(`+${q.replace(/\D/g, '')}`))];
@@ -663,6 +750,7 @@ async function findUser(project, cliToken, text) {
     const wallets = ids.length ? await batchGet(project, token, ids.map(id => `wallets/${id}`), ['balanceJmd', 'reservedJmd']) : {};
     const stock = ids.length ? await batchGet(project, token, ids.map(id => `coinStock/${id}`), ['balanceJmd']) : {};
     return { ok: true, users: ids.map(id => { const u = found.get(id); return { id, name: u.name || '', email: u.email || '', phone: u.phone || '', role: u.role || '', adminRunner: u.adminRunner === true,
+      isActive: u.isActive !== false, dasherStatus: u.role === 'dasher' ? (u.dasherStatus || 'verified') : '', rejectReason: u.dasherRejectReason || '',
       coins: Number(wallets[id]?.balanceJmd) || 0, stock: Number(stock[id]?.balanceJmd) || 0 }; }) };
   };
   try {
@@ -680,7 +768,13 @@ async function findUser(project, cliToken, text) {
 // Every action Runner's ownerAction accepts (functions/src/owner.ts); anything else is refused here first.
 const OWNER_ACTIONS = ['revokeCash', 'restoreCash', 'payAdminCommissions', 'reverseOrder', 'runnerCashIn', 'whatsappNumber', 'whatsappBank', 'botLessons',
   // The order desk, stores and superadmin coins (launch, 10 Nov 2026)
-  'answerOrder', 'assignOrder', 'advanceOrder', 'doorPaid', 'cancelOrder', 'orderMessage', 'storeOpen', 'onlyStoresOpen', 'launchOffer', 'giveCoins', 'allocateCoins'];
+  'answerOrder', 'assignOrder', 'advanceOrder', 'doorPaid', 'cancelOrder', 'orderMessage', 'storeOpen', 'onlyStoresOpen', 'launchOffer', 'giveCoins', 'allocateCoins',
+  // Runners: admin-runner power and the Verify runners decision (26 Nov 2026)
+  'setAdminRunner', 'reviewRunner',
+  // Already on Runner's side but missing here, so these buttons failed: walk-in stores and Runner Asks
+  'storeWalkIn', 'removeTask', 'resolveTask',
+  // Orders from the console, and everything the customer or runner can do to one in progress (26 Nov 2026)
+  'orderForm', 'placeOrder', 'orderHelp', 'reassignOrder'];
 async function ownerAction(project, cliToken, body = {}) {
   if (!/^[a-z0-9-]+$/.test(project || '') || !OWNER_ACTIONS.includes(body.action)) return { ok: false, error: 'Unknown action' };
   const send = async token => {
@@ -759,4 +853,23 @@ async function signups(project, cliToken, { since = 0, days = 30, limit = 300 } 
   } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
 }
 
-module.exports = { ops, ownerAction, findOrder, desk, findUser, signups, snapshot, dayStart, sharedLists, FAST_MS };
+// ── Order watch ───────────────────────────────────────────────────────────
+// The console's always-on alert (src/OrderWatch.js): only the open orders and
+// what each is waiting for. No customer details. Read every 15 seconds while
+// the console is open; costs one read per open order (one when there are none).
+async function orderPing(project, cliToken) {
+  if (!/^[a-z0-9-]+$/.test(project || '')) return { ok: false, error: 'Unknown project' };
+  const F = ['status', 'storeName', 'totalAmount', 'createdAt', 'verifiedAt', 'storeAskedAt', 'storeAnswerBy', 'storeConfirmedAt', 'dasherId', 'fulfilment', 'paymentStatus', 'receipt.code'];
+  const run = async token => {
+    const r = await query(project, token, { collectionId: 'orders', where: cmp('status', 'IN', oneOf(['pending', 'accepted', 'picking_up', 'on_the_way'])), fields: F, limit: 200 });
+    return { ok: true, at: Date.now(), orders: r.rows.map(({ movedAt, parent, ...o }) => tidyOrder(o)) };
+  };
+  try {
+    const token = await cliToken(false);
+    if (!token) return { ok: false, error: 'This Mac\'s Firebase sign-in has run out.' };
+    try { return await run(token); }
+    catch (e) { if (e.code !== 401) throw e; return await run(await cliToken(true)); }
+  } catch (e) { return { ok: false, error: e.message || 'Could not read Runner' }; }
+}
+
+module.exports = { ops, ownerAction, findOrder, desk, receiptImage, runnerFinance, findUser, signups, orderPing, snapshot, dayStart, sharedLists, FAST_MS };

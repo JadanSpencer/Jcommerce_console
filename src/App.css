@@ -3692,3 +3692,59 @@ button.pl-follow-main { background: none; border: none; color: inherit; text-ali
 .pl-ref-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; font-size: 13px; }
 
 .pl-contact .link-btn { font-size: 12px; opacity: 0.75; }
+
+/* ── Exam sprint (ExamSprint.js) ─────────────────────────────────────────── */
+.sprint { display: grid; gap: .8rem; }
+.sprint-now { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .8rem 1rem; border: 1px solid var(--gold-400); border-radius: var(--tide-sm); background: rgba(211,168,85,.08); }
+.sprint-now b { color: var(--gold-200); font-family: var(--fe); font-size: 15px; }
+.sprint-now span { font-family: var(--fm); font-size: 11px; color: var(--ink-2); flex: 1; }
+.sprint-blueprint { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .5rem; }
+.sprint-blueprint div { padding: .6rem .75rem; border: 1px solid var(--line-2); border-radius: var(--tide-sm); display: grid; gap: 3px; }
+.sprint-blueprint b { font-family: var(--fm); font-size: 11px; color: var(--gold-300); letter-spacing: .06em; }
+.sprint-blueprint span { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+.sprint-rules { margin: 0; padding-left: 1.1rem; display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.sprint-mods { display: grid; gap: .45rem; }
+.sprint-mod { border: 1px solid var(--line-2); border-radius: var(--tide-sm); overflow: hidden; }
+.sprint-mod.done { border-color: rgba(62,207,142,.45); }
+.sprint-mod-head { width: 100%; display: flex; gap: .8rem; align-items: center; padding: .7rem .85rem; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.sprint-no { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--gold-500); color: var(--gold-200); font-family: var(--fm); font-size: 12px; }
+.sprint-mod.done .sprint-no { background: rgba(62,207,142,.16); border-color: #3ecf8e; color: #8ff0c2; }
+.sprint-mod-title { display: grid; gap: 2px; font-size: 14px; color: var(--ink-0); }
+.sprint-mod-title em { font-style: normal; font-family: var(--fm); font-size: 10.5px; color: var(--ink-3); }
+.sprint-mod-body { padding: .2rem 1rem 1rem 3.4rem; display: grid; gap: .5rem; }
+.sprint-steps { margin: 0; padding-left: 1rem; display: grid; gap: .45rem; }
+.sprint-steps li { font-size: 13px; line-height: 1.5; color: var(--ink-1); }
+.sprint-steps li.on { color: var(--ink-3); }
+.sprint-steps label { display: flex; gap: .5rem; align-items: flex-start; cursor: pointer; }
+.sprint-steps input { margin-top: .3rem; }
+.sprint-when { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sprint-when span { font-family: var(--fm); font-size: 10.5px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line-2); color: var(--ink-2); }
+.sprint-when .sp-attended { border-color: #3ecf8e; color: #8ff0c2; } .sprint-when .sp-missed { border-color: var(--coral-400); color: var(--coral-400); } .sprint-when .sp-now { border-color: var(--gold-400); color: var(--gold-200); }
+.sprint-q { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-0); padding: .7rem .85rem; border-left: 2px solid var(--gold-400); background: rgba(211,168,85,.05); }
+.sprint-part { display: grid; gap: .35rem; padding: .5rem .6rem; border-radius: var(--tide-sm); border: 1px solid transparent; }
+.sprint-part.right { border-color: rgba(62,207,142,.45); } .sprint-part.wrong { border-color: rgba(255,107,107,.45); }
+.sprint-part-label { font-size: 13px; color: var(--ink-1); line-height: 1.45; }
+.sprint-part .input { max-width: 320px; }
+.sprint-choices { display: grid; gap: .3rem; font-size: 12.5px; color: var(--ink-1); }
+.sprint-choices label { display: flex; gap: .45rem; align-items: flex-start; cursor: pointer; line-height: 1.4; }
+.sprint-ans { font-family: var(--fm); font-size: 11px; color: var(--gold-200); }
+.sprint-pass { font-family: var(--fm); font-size: 12px; color: #8ff0c2; }
+.sprint-sol { padding: .7rem .85rem; border: 1px solid var(--line-2); border-radius: var(--tide-sm); }
+.sprint-sol b { font-size: 12px; color: var(--gold-300); } .sprint-sol p { margin: .35rem 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-1); }
+.sprint-setup { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1px solid var(--gold-500); border-radius: var(--tide-sm); }
+.sprint-setup .field { display: grid; gap: 4px; font-size: 11px; color: var(--ink-3); font-family: var(--fm); }
+
+/* Timetable: marking a block done (+XP) */
+.blk-tick { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--c, var(--ink-2)) 70%, transparent); color: var(--ink-0); cursor: pointer;
+  transition: background 0.15s, border-color 0.15s; }
+.blk-tick:hover { background: color-mix(in srgb, var(--c, var(--ink-2)) 22%, transparent); }
+.blk-tick:focus-visible { outline: 2px solid var(--c, var(--ink-1)); outline-offset: 2px; }
+.blk-tick.on { background: var(--c, var(--ink-1)); border-color: var(--c, var(--ink-1)); color: #15110d; }
+.agenda-end, .home-block-end { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: end; }
+.agenda-item.done .agenda-title, .home-block.done .home-block-title, .sched-ev.done .ev-title { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.sched-ev .blk-tick { position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; }
+.sched-ev .blk-tick svg { width: 9px; height: 9px; }
+.sched-ev.short .blk-tick { top: 50%; transform: translateY(-50%); }
+.sched-ev.narrow .blk-tick { display: none; }
+.sched-ev:has(.blk-tick) { padding-right: 24px; }

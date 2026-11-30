@@ -13,6 +13,8 @@ import { PARTS, CHECKED, partsQuestions } from './runnerParts';
 import OrderDesk, { LAUNCH_DAY, daysTo } from './OrderDesk';
 import Signups from './Signups';
 import './RunnerControl.css';
+import RunnerFinances from './RunnerFinances';
+import { SkControlRoom } from './Skeleton';
 
 // Speed panel: seconds with one decimal, and a colour for good / so-so / slow
 const secs = ms => (ms === null || ms === undefined ? '–' : `${(ms / 1000).toFixed(1)} s`);
@@ -541,7 +543,7 @@ function Trading({ T, launchDate }) {
   </>);
 }
 
-const TABS = [['desk', 'Order desk'], ['now', 'Now'], ['signups', 'Sign-ups'], ['guide', 'How to'], ['trading', 'Trading'], ['money', 'Money'], ['people', 'People'], ['cash', 'Cash & referrals'], ['running', 'Is it running'], ['handbook', 'Handbook']];
+const TABS = [['desk', 'Order desk'], ['finance', 'Finances'], ['now', 'Now'], ['signups', 'Sign-ups'], ['guide', 'How to'], ['trading', 'Trading'], ['money', 'Money'], ['people', 'People'], ['cash', 'Cash & referrals'], ['running', 'Is it running'], ['handbook', 'Handbook']];
 
 // ── Cash & referrals (Runner's confirmed orders) ────────────────────────────
 // Cash a runner collected on cash deliveries and handed to you: recorded on
@@ -697,7 +699,7 @@ function OfficeHead({ verdict, launchDate, name }) {
   );
 }
 
-export default function RunnerControl({ project, dir, api, Mask, notify, bills = [], onRecordPayout, exportFile, launchDate = '', onRoutineTick }) {
+export default function RunnerControl({ project, dir, api, Mask, notify, bills = [], onRecordPayout, exportFile, launchDate = '', onRoutineTick, ledger = [], onAddLedger = null, onDeleteLedger = null }) {
   const s = useStore();
   reportTick = onRoutineTick || null;
   const [tab, setTabRaw] = useState(() => { try { return localStorage.getItem('rc_tab') || 'now'; } catch { return 'now'; } });
@@ -720,7 +722,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
 
   if (!project) return <div className="card span-12 rc-fatal"><b>This venture's folder has no Firebase project.</b><p>Press Edit at the top and set its folder to Runner's code folder (runner in Documents → Jcommerce; it was called dorm-dash-web before 15 Oct 2026).</p></div>;
   if (!api?.ops) return <div className="card span-12 rc-fatal"><b>The control room needs the Mac app.</b><p>Quit JCommerce Console with ⌘Q and open it again.</p></div>;
-  if (!s.view) return <div className="card span-12 rc-wait"><span className="rc-seal look" lang="ja" aria-hidden="true">待</span><div><b>Checking Runner…</b><p>Reading orders, money, runners, stores and Google's status pages.</p></div></div>;
+  if (!s.view) return <SkControlRoom/>;
 
   const r = s.view, data = s.data;
   const age = Math.max(0, Math.round((Date.now() - (s.gotAt || 0)) / 1000));
@@ -793,6 +795,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
       </nav>
 
       {tab === 'desk' && <OrderDesk api={api} project={project} notify={notify} launchDate={launchDate}/>}
+      {tab === 'finance' && <RunnerFinances api={api} project={project} ledger={ledger} onAddLedger={onAddLedger} onDeleteLedger={onDeleteLedger}/>}
       {tab === 'guide' && <Guide project={project} admin={data.adminUrl} setTab={setTab}/>}
       {tab === 'signups' && <Signups api={api} project={project}/>}
 

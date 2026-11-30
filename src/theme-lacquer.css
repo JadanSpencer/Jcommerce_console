@@ -1,0 +1,307 @@
+/* ═══════════════════════════════════════════════════════════════════
+   LACQUER: the console's final look (loaded last, after App.css)
+   Four earlier passes (deep water, ink & seal, Gang of Three titles,
+   the office folders) were layered on top of each other and fought:
+   four typefaces on one screen, 7–9 px labels, boxed borders on
+   everything, petals, dot grids and wave strips behind the work.
+   This layer keeps the soul (black lacquer, a red seal, gold leaf, the
+   kanji marks) and settles everything else:
+     • one title face (Fraunces), one UI face (Inter), numbers tabular;
+     • labels 11.5 px and up, sentence case;
+     • cards are quiet surfaces with soft depth, not boxes;
+     • decoration stays out from behind the content.
+   Delete this file's import in index.js to go back.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --lq-bg: #0C0909;
+  --lq-bg2: #121010;
+  --lq-panel: rgba(255, 246, 235, 0.034);
+  --lq-panel-hi: rgba(255, 246, 235, 0.058);
+  --lq-line: rgba(255, 240, 225, 0.075);
+  --lq-line-hi: rgba(226, 190, 114, 0.32);
+  --lq-gold: #E2BE72;
+  --lq-gold-soft: rgba(226, 190, 114, 0.12);
+  --lq-red: #C8202F;
+  --lq-red-deep: #8E121D;
+  --lq-ink-0: #F5EEE6;
+  --lq-ink-1: #DCD2C7;
+  --lq-ink-2: #ABA096;
+  --lq-ink-3: #82786F;
+  --lq-good: #4FD39A;
+  --lq-warn: #F0B54E;
+  --lq-bad: #FF6B5E;
+  --lq-r: 14px;
+  --lq-r-sm: 10px;
+  --lq-shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 18px 40px -26px rgba(0, 0, 0, 0.9);
+  --lq-title: 'Fraunces', Georgia, serif;
+  --lq-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --lq-mono: 'IBM Plex Mono', 'SF Mono', monospace;
+}
+
+/* ─── The room ──────────────────────────────────────────────────── */
+html body { background: var(--lq-bg) !important; font-family: var(--lq-ui); color: var(--lq-ink-1); -webkit-font-smoothing: antialiased; }
+body::after { opacity: 0.025 !important; }                                  /* grain: a whisper */
+.app { background: var(--lq-bg) !important; }
+.app::before {
+  background:
+    radial-gradient(ellipse 90% 55% at 60% -20%, rgba(200, 32, 47, 0.11) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 30% at 92% 0%, rgba(226, 190, 114, 0.07) 0%, transparent 65%) !important;
+}
+.app::after { opacity: 0.35 !important; }
+.petals, .ghost-art { display: none !important; }                           /* nothing moving behind the work */
+.main::after { display: none !important; }                                  /* no wave strip under every page */
+.app .main { font-size: 14px; }
+.app b, .app strong { font-weight: 650; }
+.app .mono, .app .fin-tile b, .app .fin-net, .app td, .app .tk-due, .app .cw-date { font-variant-numeric: tabular-nums; }
+
+/* ─── Type ──────────────────────────────────────────────────────── */
+.app .page-title, .app .home-greet, .app .sched-title, .app .cl-name, .app .focus-title, .app .fin-health-label,
+.app .modal-head > div:first-child, .app .modal-title, .app .hq-name, .app .lp-num {
+  font-family: var(--lq-title) !important; font-style: normal !important; font-weight: 650 !important; letter-spacing: -0.015em !important; text-transform: none !important;
+}
+.app .home-greet { font-size: clamp(36px, 4.4vw, 54px) !important; line-height: 1.02 !important; font-weight: 600 !important; }
+.app .sched-title { font-size: 26px !important; }
+.app .focus-title { font-size: 20px !important; letter-spacing: -0.01em !important; }
+.app .cl-name { font-size: 28px !important; }
+.app .card-label, .app .hero-eye, .app .fin-tile > span:first-child, .app .home-stats span {
+  font-family: var(--lq-ui) !important; font-style: normal !important; font-size: 12px !important; font-weight: 600 !important;
+  letter-spacing: 0.01em !important; text-transform: none !important; color: var(--lq-ink-2) !important; opacity: 1 !important;
+}
+.app .fin-delta, .app .focus-meta, .app .tk-note, .app .rc-small { font-family: var(--lq-ui) !important; font-size: 12.5px !important; color: var(--lq-ink-3) !important; letter-spacing: 0 !important; }
+.app .fin-tile b { font-family: var(--lq-title) !important; font-style: normal !important; font-size: 30px !important; font-weight: 600 !important; letter-spacing: -0.02em !important; color: var(--lq-ink-0); }
+
+/* ─── Sidebar ───────────────────────────────────────────────────── */
+.app .bottom-nav { background: #0A0808 !important; border-right: 1px solid var(--lq-line) !important; box-shadow: none !important; }
+.app .bottom-nav::before { display: none !important; }
+.app .nav-brand .brand-name { font-family: var(--lq-title) !important; font-weight: 700 !important; font-size: 19px !important; letter-spacing: -0.01em !important; text-transform: none !important; }
+.app .nav-brand .brand-sub { font-family: var(--lq-ui) !important; font-style: normal !important; font-size: 11px !important; color: var(--lq-ink-3) !important; letter-spacing: 0.02em !important; }
+.app .brand-gem { border-radius: 11px !important; background: linear-gradient(160deg, #D6303C, var(--lq-red-deep)) !important; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 16px -6px rgba(200,32,47,.7) !important; }
+.app .nav-group {
+  font-family: var(--lq-ui) !important; font-size: 11px !important; font-weight: 600 !important; letter-spacing: 0.06em !important; text-transform: uppercase !important;
+  color: var(--lq-ink-3) !important; background: none !important; border: none !important; padding: 1.1rem 0.9rem 0.35rem !important; margin: 0 !important;
+}
+.app .nav-btn {
+  border-radius: var(--lq-r-sm) !important; border: 1px solid transparent !important; background: none !important; box-shadow: none !important;
+  color: var(--lq-ink-2) !important; transition: background 0.15s, color 0.15s, border-color 0.15s !important;
+}
+.app .nav-btn .nav-lbl { font-family: var(--lq-ui) !important; font-size: 13.5px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.app .nav-btn .nav-jp { opacity: 0.38 !important; font-size: 11px !important; }
+.app .nav-btn .nav-key { opacity: 0 !important; transition: opacity 0.15s; }
+.app .nav-btn:hover { background: var(--lq-panel) !important; color: var(--lq-ink-0) !important; }
+.app .nav-btn:hover .nav-key { opacity: 0.5 !important; }
+.app .nav-btn.active { background: linear-gradient(180deg, rgba(226,190,114,0.14), rgba(226,190,114,0.07)) !important; border-color: rgba(226,190,114,0.22) !important; color: #F7E7C3 !important; }
+.app .nav-btn.active .nav-icon { color: var(--lq-gold) !important; }
+.app .nav-btn.active .nav-jp { opacity: 0.7 !important; color: var(--lq-gold) !important; }
+.app .nav-foot-lv, .app .home-lv { font-family: var(--lq-title) !important; font-weight: 700 !important; font-size: 17px !important; }
+
+/* ─── Top bar ───────────────────────────────────────────────────── */
+.app .header { background: rgba(12, 9, 9, 0.78) !important; backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border-bottom: 1px solid var(--lq-line) !important; box-shadow: none !important; }
+.app .header::after { display: none !important; }
+
+/* ─── Pages: a clean heading instead of folder tabs ─────────────── */
+.app .office-tab {
+  clip-path: none !important; background: none !important; border: none !important; padding: 0.2rem 0 1rem !important; margin: 0 !important;
+  font-family: var(--lq-title) !important; font-size: 28px !important; font-weight: 650 !important; letter-spacing: -0.015em; color: var(--lq-ink-0) !important;
+}
+.app .office-tab b { font-weight: 650 !important; }
+.app .office-drawer { font-family: var(--lq-ui) !important; font-size: 13px !important; font-weight: 500; color: var(--lq-ink-3) !important; letter-spacing: 0; }
+.app .office-seal { font-size: 15px !important; color: var(--lq-gold) !important; opacity: 0.85; }
+.app .office-body { background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+
+/* ─── Cards and tiles ───────────────────────────────────────────── */
+.app .card, .app .office-body .card {
+  background: linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel)) !important;
+  border: 1px solid var(--lq-line) !important; border-radius: var(--lq-r) !important; box-shadow: var(--lq-shadow) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.app .card::before, .app .card::after { display: none !important; }
+.app .card:hover, .app .office-body .card:hover { border-color: rgba(255, 240, 225, 0.12) !important; }
+.app .fin-tile {
+  background: linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel)) !important; border: 1px solid var(--lq-line) !important; border-left: 1px solid var(--lq-line) !important;
+  border-radius: var(--lq-r) !important; padding: 1rem 1.15rem !important; box-shadow: var(--lq-shadow) !important; gap: 6px !important;
+}
+.app .good, .app .fin-delta.good { color: var(--lq-good) !important; }
+.app .warn { color: var(--lq-warn) !important; }
+.app .bad, .app .fin-delta.bad { color: var(--lq-bad) !important; }
+
+/* ─── Buttons, tabs, inputs ─────────────────────────────────────── */
+.app .btn-primary {
+  font-family: var(--lq-ui) !important; font-weight: 600 !important; font-size: 13.5px !important; letter-spacing: 0 !important; text-transform: none !important;
+  background: linear-gradient(180deg, #D22A38, #A8141F) !important; color: #FFF6EC !important; border: 1px solid rgba(255,255,255,0.08) !important; border-radius: var(--lq-r-sm) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 8px 18px -10px rgba(200,32,47,0.8) !important; padding: 0.55rem 1rem !important;
+}
+.app .btn-primary:hover { filter: brightness(1.08); }
+.app .btn-primary.icon-only { padding: 0 !important; }
+.app .btn-ghost {
+  font-family: var(--lq-ui) !important; font-weight: 550 !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important;
+  background: rgba(255, 246, 235, 0.03) !important; color: var(--lq-ink-1) !important; border: 1px solid var(--lq-line) !important; border-radius: var(--lq-r-sm) !important; box-shadow: none !important;
+}
+.app .btn-ghost:hover { border-color: var(--lq-line-hi) !important; color: var(--lq-ink-0) !important; background: rgba(226,190,114,0.06) !important; }
+.app .seg { background: rgba(0,0,0,0.25) !important; border: 1px solid var(--lq-line) !important; border-radius: 12px !important; padding: 3px !important; gap: 2px !important; }
+.app .seg button { font-family: var(--lq-ui) !important; font-size: 12.5px !important; font-weight: 550 !important; letter-spacing: 0 !important; text-transform: none !important; border-radius: 9px !important; color: var(--lq-ink-2) !important; border: none !important; background: none !important; }
+.app .seg button:hover { color: var(--lq-ink-0) !important; }
+.app .seg button.on { background: var(--lq-panel-hi) !important; color: #F7E7C3 !important; box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 2px 8px -4px rgba(0,0,0,0.8) !important; }
+.app .input, .app input.input, .app select.input, .app textarea.input {
+  background: rgba(0, 0, 0, 0.28) !important; border: 1px solid var(--lq-line) !important; border-radius: var(--lq-r-sm) !important; color: var(--lq-ink-0) !important; font-family: var(--lq-ui) !important; font-size: 13.5px !important;
+}
+.app .input:focus { border-color: var(--lq-line-hi) !important; box-shadow: 0 0 0 3px rgba(226,190,114,0.10) !important; outline: none; }
+.app .link-btn { color: var(--lq-gold) !important; }
+
+/* Status bar along the bottom */
+.app .status-bar, .app .statusbar { background: #0A0808 !important; border-top: 1px solid var(--lq-line) !important; font-family: var(--lq-ui) !important; font-size: 12px !important; }
+
+/* Modals */
+.app .modal, .app .modal-box { background: linear-gradient(180deg, #171313, #110E0E) !important; border: 1px solid var(--lq-line) !important; border-radius: 18px !important; box-shadow: 0 40px 80px -30px #000 !important; }
+
+/* Scrollbars */
+.app ::-webkit-scrollbar { width: 10px; height: 10px; }
+.app ::-webkit-scrollbar-thumb { background: rgba(255,240,225,0.10); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+.app ::-webkit-scrollbar-thumb:hover { background: rgba(255,240,225,0.18); background-clip: padding-box; border: 3px solid transparent; }
+
+/* ═══ VENTURES, rebuilt ═══════════════════════════════════════════ */
+.app .vx { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) !important; }
+.app .vx > * { grid-column: 1 / -1 !important; }
+/* The switcher: quiet pills */
+.app .vx .vt-tabs { gap: 0.35rem; }
+.app .vx .vt-tabs button, .app .venture .vt-tabs button {
+  font-family: var(--lq-ui) !important; font-size: 13px !important; font-weight: 550; letter-spacing: 0 !important;
+  background: rgba(255,246,235,0.03) !important; border: 1px solid var(--lq-line) !important; border-radius: 999px !important; color: var(--lq-ink-2) !important; padding: 0.42rem 0.9rem !important;
+}
+.app .venture .vt-tabs button.on { background: rgba(226,190,114,0.12) !important; border-color: rgba(226,190,114,0.35) !important; color: #F7E7C3 !important; }
+.app .venture .vt-tabs button em { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255,107,94,0.16); color: var(--lq-bad); }
+.app .venture .vt-tabs .hq-tab b { font-size: 11px; color: var(--lq-gold); margin-right: 2px; }
+
+/* Hero */
+.app .vx-hero { display: grid !important; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); gap: 1.5rem; align-items: center; padding: 1.5rem 1.6rem !important;
+  background: radial-gradient(ellipse 80% 140% at 0% 0%, rgba(200,32,47,0.16), transparent 60%), linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel)) !important; }
+.app .vx-hero-main { display: flex; gap: 1.1rem; align-items: center; min-width: 0; }
+.app .vx-seal { flex: none; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(160deg, #D6303C, var(--lq-red-deep)); color: #FFF1E2; font-size: 17px; line-height: 1.05; text-align: center; box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 10px 22px -10px rgba(200,32,47,.8); writing-mode: vertical-rl; letter-spacing: 0.08em; }
+.app .vx-eyebrow { font-size: 12px; font-weight: 600; color: var(--lq-gold); opacity: 0.9; }
+.app .vx-hero-name { font-family: var(--lq-title); font-size: clamp(28px, 3vw, 38px); font-weight: 650; letter-spacing: -0.02em; color: var(--lq-ink-0); line-height: 1.05; margin: 2px 0 4px; }
+.app .vx-hero-line { font-size: 13.5px; color: var(--lq-ink-2); }
+.app .vx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.app .vx-kpis > div { padding: 0.85rem 1rem; border-radius: 12px; background: rgba(0,0,0,0.22); border: 1px solid var(--lq-line); display: grid; gap: 3px; min-width: 0; }
+.app .vx-kpis span { font-size: 12px; font-weight: 600; color: var(--lq-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .vx-kpis b { font-family: var(--lq-title); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--lq-ink-0); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.app .vx-kpis em { font-style: normal; font-size: 12px; color: var(--lq-ink-3); }
+
+/* Venture cards */
+.app .vx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+.app .vx-card { position: relative; display: flex !important; flex-direction: column; gap: 0.85rem; padding: 1.2rem 1.25rem 1rem !important; text-align: left; overflow: hidden;
+  background: radial-gradient(ellipse 90% 60% at 100% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 65%), linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel)) !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.app .vx-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 40%, transparent) !important; box-shadow: var(--lq-shadow), 0 24px 40px -28px color-mix(in srgb, var(--c) 60%, transparent) !important; }
+.app .vx-card-hit { position: absolute; inset: 0; background: none; border: none; cursor: pointer; z-index: 0; }
+.app .vx-card > *:not(.vx-card-hit) { position: relative; z-index: 1; pointer-events: none; }
+.app .vx-card .vx-foot, .app .vx-card .vx-foot * { pointer-events: auto; }
+.app .vx-name-row { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.app .vx-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); flex: none; }
+.app .vx-dot.big { width: 14px; height: 14px; }
+.app .vx-name { font-family: var(--lq-title); font-size: 22px; font-weight: 650; letter-spacing: -0.015em; color: var(--lq-ink-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.app .vx-tag { font-size: 13px; color: var(--lq-ink-3); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.app .vx-stage { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--lq-line); color: var(--lq-ink-1); background: rgba(0,0,0,0.25); }
+.app .vx-stage i { font-style: normal; font-size: 10.5px; opacity: 0.6; }
+.app .vx-stage.s-live { color: #8FF0C2; border-color: rgba(79,211,154,0.35); background: rgba(79,211,154,0.08); }
+.app .vx-stage.s-building { color: #F7D892; border-color: rgba(240,181,78,0.35); background: rgba(240,181,78,0.08); }
+.app .vx-stage.s-paused { color: var(--lq-ink-3); }
+.app .vx-stage.s-idea { color: #C9B8FF; border-color: rgba(201,184,255,0.3); }
+.app .vx-body { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 1rem; align-items: center; }
+.app .vx-ring { position: relative; width: 92px; height: 92px; display: grid; place-items: center; text-align: center; }
+.app .vx-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.app .vx-ring .track { fill: none; stroke: rgba(255,255,255,0.07); stroke-width: 6; }
+.app .vx-ring .val { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.app .vx-ring.good .val { stroke: var(--lq-good); } .app .vx-ring.warn .val { stroke: var(--lq-warn); } .app .vx-ring.bad .val { stroke: var(--lq-bad); }
+.app .vx-ring b { font-family: var(--lq-title); font-size: 24px; font-weight: 650; line-height: 1; color: var(--lq-ink-0); margin-top: 14px; }
+.app .vx-ring span { font-size: 11px; font-weight: 600; color: var(--lq-ink-3); margin-top: -10px; }
+.app .vx-stats { display: grid; gap: 6px; margin: 0; }
+.app .vx-stats > div { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 13px; }
+.app .vx-stats dt { color: var(--lq-ink-3); font-weight: 500; }
+.app .vx-stats dd { margin: 0; color: var(--lq-ink-1); font-weight: 550; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.app .vx-spark { display: flex; align-items: flex-end; gap: 3px; height: 38px; padding: 0 2px; }
+.app .vx-spark i { flex: 1; border-radius: 3px 3px 1px 1px; background: rgba(255,255,255,0.07); }
+.app .vx-spark i.on { background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 40%, transparent)); }
+.app .vx-spark span { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--lq-ink-3); }
+.app .vx-progress { position: relative; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.06); margin-top: 12px; }
+.app .vx-progress div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, transparent), var(--c)); }
+.app .vx-progress span { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--lq-ink-3); }
+.app .vx-issue { font-size: 13px; line-height: 1.45; padding: 0.6rem 0.75rem; border-radius: 10px; background: rgba(0,0,0,0.22); color: var(--lq-ink-1); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; border: 1px solid var(--lq-line); }
+.app .vx-issue.danger { background: rgba(255,107,94,0.08); border-color: rgba(255,107,94,0.22); color: #FFD3CE; }
+.app .vx-issue.warn { background: rgba(240,181,78,0.07); border-color: rgba(240,181,78,0.2); color: #F6E2B8; }
+.app .vx-issue.good { color: #BFEBD5; }
+.app .vx-next { font-size: 13px; color: var(--lq-ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .vx-next span { color: var(--lq-ink-3); margin-right: 0.45rem; font-weight: 500; }
+.app .vx-next em { font-style: normal; color: var(--lq-ink-3); }
+.app .vx-next em.bad { color: var(--lq-bad) !important; }
+.app .vx-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--lq-line); }
+.app .vx-checked { font-size: 12.5px; font-weight: 600; color: var(--lq-good); }
+.app .vx-check { padding: 0.32rem 0.75rem !important; font-size: 12.5px !important; }
+.app .vx-open { background: none; border: none; cursor: pointer; font: 600 13px var(--lq-ui); color: var(--lq-gold); padding: 0.3rem 0; }
+.app .vx-open span { display: inline-block; transition: transform 0.15s; }
+.app .vx-card:hover .vx-open span { transform: translateX(3px); }
+.app .vx-add { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 220px; cursor: pointer; color: var(--lq-ink-2); border-style: dashed !important; background: rgba(255,246,235,0.015) !important; box-shadow: none !important; }
+.app .vx-add span { font-family: var(--lq-title); font-size: 18px; font-weight: 600; color: var(--lq-ink-1); }
+.app .vx-add em { font-style: normal; font-size: 12.5px; color: var(--lq-ink-3); }
+.app .vx-add:hover { border-color: var(--lq-line-hi) !important; color: var(--lq-gold); }
+
+/* Inbox and timeline */
+.app .vx-two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; }
+.app .vx-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+.app .vx-sec-head span { font-family: var(--lq-title); font-size: 19px; font-weight: 650; color: var(--lq-ink-0); letter-spacing: -0.01em; }
+.app .vx-sec-head em { font-style: normal; font-size: 12.5px; color: var(--lq-ink-3); }
+.app .vx-inbox ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.app .vx-inbox li { display: grid; grid-template-columns: 10px auto minmax(0, 1fr); gap: 0.65rem; align-items: start; padding: 0.6rem 0.7rem; border-radius: 10px; background: rgba(0,0,0,0.18); font-size: 13px; line-height: 1.45; color: var(--lq-ink-1); }
+.app .vx-inbox .sev { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--lq-warn); }
+.app .vx-inbox li.danger .sev { background: var(--lq-bad); box-shadow: 0 0 0 3px rgba(255,107,94,0.18); }
+.app .vx-chip { cursor: pointer; font: 600 12px var(--lq-ui); padding: 2px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); white-space: nowrap; }
+.app .vx-when { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--lq-line); }
+.app .vx-when:last-of-type { border-bottom: none; }
+.app .vx-date { text-align: center; border-radius: 10px; padding: 4px 0; background: rgba(0,0,0,0.25); border: 1px solid var(--lq-line); }
+.app .vx-date b { display: block; font-family: var(--lq-title); font-size: 18px; font-weight: 650; color: var(--lq-ink-0); line-height: 1.1; }
+.app .vx-date span { display: block; font-size: 10.5px; font-weight: 600; color: var(--lq-ink-3); text-transform: uppercase; letter-spacing: 0.05em; }
+.app .vx-what { min-width: 0; font-size: 13px; color: var(--lq-ink-1); }
+.app .vx-what div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .vx-what em { font-style: normal; font-size: 12px; color: var(--lq-ink-3); display: inline-flex; align-items: center; gap: 6px; }
+.app .vx-what em i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.app .vx-due { font-size: 12px; font-weight: 600; color: var(--lq-ink-2); white-space: nowrap; }
+.app .vx-when.soon .vx-due { color: var(--lq-warn); }
+.app .vx-when.late .vx-due, .app .vx-when.late .vx-date b { color: var(--lq-bad); }
+
+/* The venture room header */
+.app .vx-room-head { padding: 1.25rem 1.4rem 0 !important; display: grid !important; gap: 0.9rem; overflow: hidden;
+  background: radial-gradient(ellipse 70% 120% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%), linear-gradient(180deg, var(--lq-panel-hi), var(--lq-panel)) !important; }
+.app .vx-room-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.app .vx-room-id { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.app .vx-room-name { font-family: var(--lq-title); font-size: 30px; font-weight: 650; letter-spacing: -0.02em; color: var(--lq-ink-0); line-height: 1.05; }
+.app .vx-room-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.app .vx-room-chips span { font-size: 12.5px; font-weight: 550; padding: 4px 11px; border-radius: 999px; background: rgba(0,0,0,0.25); border: 1px solid var(--lq-line); color: var(--lq-ink-2); }
+.app .vx-room-chips span.good { color: #8FF0C2 !important; border-color: rgba(79,211,154,0.3); }
+.app .vx-room-chips span.warn { color: #F7D892 !important; border-color: rgba(240,181,78,0.3); }
+.app .vx-room-chips span.bad { color: #FFB3AB !important; border-color: rgba(255,107,94,0.35); }
+.app .vx-room-tabs { display: flex; gap: 0.2rem; overflow-x: auto; margin: 0 -1.4rem; padding: 0 1.1rem; border-top: 1px solid var(--lq-line); scrollbar-width: none; }
+.app .vx-room-tabs::-webkit-scrollbar { display: none; }
+.app .vx-room-tabs button { flex: none; background: none; border: none; cursor: pointer; padding: 0.8rem 0.75rem 0.75rem; font: 550 13.5px var(--lq-ui); color: var(--lq-ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s, border-color 0.15s; }
+.app .vx-room-tabs button:hover { color: var(--lq-ink-0); }
+.app .vx-room-tabs button.on { color: #F7E7C3; border-bottom-color: var(--lq-gold); }
+
+@media (max-width: 1100px) {
+  .app .vx-hero { grid-template-columns: minmax(0, 1fr); }
+  .app .vx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app .vx-two { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ═══ Final polish ═══════════════════════════════════════════════ */
+/* One title face everywhere, including the Runner control room (it reads var(--title)) */
+:root { --title: 'Fraunces', Georgia, serif; --display: 'Fraunces', Georgia, serif; }
+.app .rc h2, .app .rc h3, .app .rc-verdict h2 { font-family: var(--lq-title) !important; font-weight: 650 !important; letter-spacing: -0.015em !important; text-transform: none !important; }
+/* Nothing behind the work: the giant page kanji and the screentone dots */
+.app .jp-mark { opacity: 0.035 !important; }
+.app .section::after { display: none !important; }
+/* Health ring: number and word stacked inside the ring */
+.app .vx-ring { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.app .vx-ring b { margin-top: 0; font-size: 26px; }
+.app .vx-ring span { margin-top: 2px; font-size: 10.5px; }
+/* Issue box: exactly two lines */
+.app .vx-issue { line-height: 1.45; max-height: calc(2.9em + 1.25rem); padding-bottom: 0.6rem; }
+/* Long venture names wrap instead of being cut */
+.app .vx-name { white-space: normal; overflow-wrap: anywhere; font-size: 21px; line-height: 1.15; }
+.app .vx-add { min-height: 150px; }

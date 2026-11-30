@@ -425,3 +425,112 @@
 .rc.office .desk-stores li .btn-ghost { padding: 0.25rem 0.6rem; font-size: 12px; }
 .rc.office .rc-tabs button { border-width: 1px; }
 .rc.office button { border-radius: 8px; }
+
+/* ── Skeleton loading (src/Skeleton.js) ──────────────────────────────────── */
+.sk { display: block; flex: none; border-radius: 3px; position: relative; overflow: hidden;
+  background: rgba(243, 230, 207, 0.07); }
+.sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(243, 230, 207, 0.09) 45%, rgba(230, 196, 124, 0.10) 55%, transparent);
+  animation: skSweep 1.5s cubic-bezier(.4, 0, .2, 1) infinite; }
+@keyframes skSweep { to { transform: translateX(100%); } }
+.sk-lines { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sk-grow { flex: 1; min-width: 0; }
+.sk-push { margin-left: auto; }
+.sk-room { display: flex; flex-direction: column; gap: 0.9rem; animation: skIn 0.35s ease both; }
+.desk.sk-room { display: grid; gap: 1rem; }
+.sk-sec { padding-bottom: 1rem; }
+.sk-sec > header { padding: 0.15rem 0 0.35rem; }
+.sk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+.sk-tile { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem 0.9rem; border: 1px solid rgba(255,255,255,0.06); background: rgba(0,0,0,0.22); }
+.sk-row { display: grid; grid-template-columns: 96px 1fr; gap: 0.9rem; align-items: start; padding-top: 0.85rem; margin-top: 0.75rem; border-top: 1px dashed rgba(255,255,255,0.08); }
+.sk-verdict .sk-bar { margin-top: 0.7rem; height: 3px; max-width: 320px; background: rgba(243,230,207,0.08); overflow: hidden; border-radius: 2px; }
+.sk-verdict .sk-bar i { display: block; height: 100%; width: 35%; background: var(--gold-300, #e6c47c); border-radius: 2px; animation: skBar 1.4s ease-in-out infinite; }
+@keyframes skBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@keyframes skIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: acctIn 0.28s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes acctIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sk::after, .sk-verdict .sk-bar i { animation: none; } .fade-in, .sk-room { animation: none; } }
+
+/* ── Accounts card (OrderDesk.js Coins) ──────────────────────────────────── */
+.acct-find { display: flex; gap: 0.5rem; margin: 0.4rem 0 0.2rem; }
+.acct-find .input { flex: 1; padding: 0.5rem 0.75rem; font-size: 14px; }
+.acct-find .btn-primary { padding: 0.45rem 1.2rem; font-size: 13px; }
+.acct { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; margin-top: 0.8rem; padding: 0.9rem 1rem;
+  border: 1px solid rgba(243,230,207,0.10); background: linear-gradient(180deg, rgba(243,230,207,0.035), rgba(0,0,0,0.18)); }
+.sk-person { grid-template-columns: auto 1fr; }
+.sk-chips { display: flex; gap: 0.4rem; margin-top: 0.7rem; }
+.acct-av { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; flex: none;
+  font-family: var(--title); font-size: 17px; color: var(--paper, #f3e6cf); background: rgba(243,230,207,0.08); border: 1.5px solid rgba(243,230,207,0.18); }
+.acct-av.good { border-color: var(--rc-good); } .acct-av.look { border-color: var(--rc-look); } .acct-av.act { border-color: var(--rc-act); }
+.acct-av.sm { width: 28px; height: 28px; font-size: 11.5px; }
+.acct-name { font-family: var(--title); font-size: 19px; line-height: 1.15; color: var(--paper, #f3e6cf); }
+.acct-contact { margin-top: 0.15rem; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.acct-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.55rem; }
+.acct .chip { display: inline-flex; align-items: center; padding: 0.12rem 0.55rem; border-radius: 999px; font-size: 11.5px; line-height: 1.5;
+  color: var(--ink-1); border: 1px solid rgba(243,230,207,0.16); background: rgba(0,0,0,0.2); }
+.acct .chip.good { color: var(--rc-good); border-color: color-mix(in srgb, var(--rc-good) 45%, transparent); }
+.acct .chip.look { color: var(--rc-look); border-color: color-mix(in srgb, var(--rc-look) 45%, transparent); }
+.acct .chip.act { color: var(--rc-act); border-color: color-mix(in srgb, var(--rc-act) 50%, transparent); }
+.acct .chip.gold { color: var(--gold-300, #e6c47c); border-color: color-mix(in srgb, var(--gold-300, #e6c47c) 50%, transparent); }
+.acct-stats { display: flex; gap: 1.2rem; text-align: right; }
+.acct-stats span { display: block; font-size: 11px; color: var(--ink-3); }
+.acct-stats b { display: block; font-family: var(--fm); font-size: 20px; font-weight: 500; color: var(--ink-0); line-height: 1.2; }
+.acct-stats em { font-style: normal; font-size: 11px; color: var(--ink-3); }
+.acct-block { margin-top: 0.75rem; padding-top: 0.7rem; border-top: 1px dashed rgba(255,255,255,0.10); }
+.acct-label { font-family: var(--title); font-size: 15px; color: var(--paper, #f3e6cf); }
+.acct-block .rc-row .btn-primary, .acct-block .rc-row .btn-ghost { font-size: 13px; padding: 0.4rem 0.95rem; }
+.acct-coins { max-width: 170px; flex: 0 1 170px !important; }
+.btn-primary.danger { border-color: var(--rc-act); background: color-mix(in srgb, var(--rc-act) 22%, transparent); }
+.acct-pick { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
+.acct-mini { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.75rem 0.35rem 0.4rem; border-radius: 999px; cursor: pointer;
+  color: var(--ink-1); font-size: 13px; text-align: left; border: 1px solid rgba(243,230,207,0.14); background: rgba(0,0,0,0.2); transition: border-color .15s, background .15s; }
+.acct-mini em { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); }
+.acct-mini:hover, .acct-mini.on { border-color: var(--gold-300, #e6c47c); background: rgba(230,196,124,0.07); }
+.acct-empty { margin-top: 0.7rem; }
+.rc-note.rc-ok { border-style: solid; border-color: color-mix(in srgb, var(--rc-good) 55%, transparent); }
+@media (max-width: 620px) { .acct { grid-template-columns: auto 1fr; } .acct-stats { grid-column: 1 / -1; justify-content: flex-start; text-align: left; } }
+
+/* Order desk: prices on each docket, what's open on an order, New order (26 Nov 2026) */
+.dk-block { margin: 0.4rem 0.9rem; }
+.dk-lines { display: grid; gap: 0.15rem; padding: 0.45rem 0.6rem; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.25); font-size: 13px; color: var(--ink-1); }
+.dk-line { display: flex; justify-content: space-between; gap: 0.8rem; }
+.dk-line span:last-child { font-family: var(--mono, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dk-line em { font-style: normal; color: var(--ink-3); }
+.dk-line.sum { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.2rem; font-weight: 600; color: var(--paper, #f3e6cf); }
+.dk-line.sum + .dk-line.sum { border-top: 0; padding-top: 0; }
+.dk-open { padding: 0.5rem 0.7rem; border: 1.5px dashed var(--rc-look); }
+.dk-open .btn-ghost.on { border-color: var(--rc-look); color: var(--rc-look); }
+.dk-receipt { display: block; max-width: 100%; max-height: 420px; margin: 0.4rem 0; border-radius: 8px; border: 1px solid var(--rc-line, rgba(127,127,127,0.3)); object-fit: contain; }
+.dk-more { padding: 0.3rem 0.6rem; border: 1px solid rgba(255,255,255,0.12); }
+.btn-ghost.danger { color: var(--rc-act); border-color: var(--rc-act); }
+.no-form header { flex-wrap: wrap; }
+.no-x { margin-left: auto; }
+.no-step { display: flex; align-items: center; gap: 0.55rem; margin: 1rem 0 0.35rem; color: var(--paper, #f3e6cf); font-size: 14.5px; }
+.no-n { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--gold-300, #e6c47c); color: var(--gold-200, #f2ddab); font-family: var(--mono, monospace); font-size: 12px; }
+.no-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.35rem; max-height: 300px; overflow-y: auto; padding: 0.2rem 0.1rem; }
+.no-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; text-align: left; padding: 0.45rem 0.6rem; border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.25); color: var(--ink-1); cursor: pointer; font: inherit; font-size: 13px; transition: border-color 0.15s, background 0.15s; }
+.no-item:hover:not(:disabled) { border-color: var(--gold-300, #e6c47c); background: rgba(230,196,124,0.08); }
+.no-item span { display: grid; min-width: 0; } .no-item em { font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+.no-item b { font-family: var(--mono, monospace); font-weight: 500; white-space: nowrap; color: var(--paper, #f3e6cf); }
+.no-item.off { opacity: 0.4; cursor: not-allowed; }
+.no-cart { display: grid; gap: 0.35rem; margin-top: 0.6rem; }
+.no-line { padding: 0.45rem 0.6rem; border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.3); }
+.no-line.sum { display: flex; justify-content: space-between; font-weight: 600; color: var(--paper, #f3e6cf); font-size: 13.5px; }
+.no-line-top { display: flex; align-items: center; gap: 0.6rem; font-size: 13.5px; color: var(--paper, #f3e6cf); }
+.no-name { flex: 1; min-width: 0; } .no-price { font-family: var(--mono, monospace); }
+.no-qty { display: inline-flex; align-items: center; gap: 0.35rem; }
+.no-qty button { width: 24px; height: 24px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: var(--paper, #f3e6cf); cursor: pointer; }
+.no-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.35rem; font-size: 12px; }
+.no-group em { font-style: normal; color: var(--ink-3); margin-right: 0.2rem; }
+.no-group .chip { cursor: pointer; }
+
+/* Runner finances (src/RunnerFinances.js) */
+.fin-room header { flex-wrap: wrap; }
+.rf-seg { margin-left: auto; }
+.rf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.55rem; margin: 0.6rem 0 0.2rem; }
+.rf-orders tr.rf-open td { color: var(--paper, #f3e6cf); }
+.rf-orders tr.rf-open:hover td, .rf-orders tr.on td { background: rgba(230,196,124,0.07); }
+.rf-orders tr.rf-expand td { padding: 0.2rem 0 0.6rem; }
+.rf-orders code { font-family: var(--mono, monospace); font-size: 12px; }
+.rf-add .input { flex: 1 1 130px; }
+.rc-table td em { font-style: normal; color: var(--ink-3); font-size: 12px; }

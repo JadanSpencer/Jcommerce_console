@@ -118,6 +118,9 @@ ipcMain.handle('app:notify', (_e, { title, body } = {}) => {
   return true;
 });
 
+// The Dock icon's number: Runner orders waiting on the owner (src/OrderWatch.js)
+ipcMain.handle('app:badge', (_e, n) => { try { app.setBadgeCount(Math.max(0, Math.min(99, Number(n) || 0))); } catch {} return true; });
+
 // Outreach videos: the ad made for each niche goes with the first WhatsApp message.
 // WhatsApp links can't carry a file, so the chat opens with the message typed and
 // the video is put on the clipboard: Enter sends the message, ⌘V then Enter the video.
