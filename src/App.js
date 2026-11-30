@@ -379,7 +379,7 @@ function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], ti
   return rows;
 }
 // No floor: XP can go below zero, and the levels follow it down
-const calcXP = data => xpLedger(data).reduce((t, r) => t + r.net, 0);
+const calcXP = data => xpLedger(data).reduce((t, r) => t + r.net, 0) - (Number(data.fresh?.xpBase) || 0);
 
 // ─── GOALS ────────────────────────────────────────────────────────────────────
 // A goal is not always a number. Three shapes:
@@ -1906,8 +1906,12 @@ function App() {
   const xpData = { habits, leads, todos, todayStr, goals, journal, timers, ventureChecks, courses, schedule, ventureItems, ventures, finances, budgets, debts, fresh: freshDoc || {}, serviceRounds, controlTicks, walk, settings };
   // Fresh start: XP counts again from 0, from today. History is kept; only the score restarts.
   // createdAt matters: settings load ordered by it, and a doc without it never reaches the app.
+  // xpBase (30 Nov 2026): whatever today already counts (a habit missed, a task done) is the
+  // baseline, so a fresh start lands on exactly 0 XP with no losses, not "0 plus today".
   const freshStart = async () => {
-    await setDoc(doc(db, 'settings', 'xpFresh'), { key: 'xpFresh', since: todayStr, focusBase: focusXP(timers, todayStr), studyBase: studyXP(courses, timers, todayStr), at: serverTimestamp(), createdAt: freshDoc?.createdAt || serverTimestamp() });
+    const fresh = { key: 'xpFresh', since: todayStr, focusBase: focusXP(timers, todayStr), studyBase: studyXP(courses, timers, todayStr) };
+    const xpBase = calcXP({ ...xpData, fresh });
+    await setDoc(doc(db, 'settings', 'xpFresh'), { ...fresh, xpBase, at: serverTimestamp(), createdAt: freshDoc?.createdAt || serverTimestamp() });
   };
   // A fresh start saved without its baselines (for example from outside the app) gets them here,
   // from the same day's data, so focus and study time from before it don't count.

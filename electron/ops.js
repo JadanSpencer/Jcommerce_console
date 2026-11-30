@@ -612,7 +612,7 @@ async function desk(project, cliToken) {
   const run = async token => {
     const [orders, stores, runners, dashers, offer, transfers, bank, logins, tasks] = await Promise.all([
       query(project, token, { collectionId: 'orders', where: cmp('status', 'IN', oneOf(['pending', 'accepted', 'picking_up', 'on_the_way'])), fields: DESK_FIELDS, limit: 200 }),
-      query(project, token, { collectionId: 'stores', fields: ['name', 'isOpen', 'phone', 'walkIn', 'lineFeeJmd'], limit: 300 }),
+      query(project, token, { collectionId: 'stores', fields: ['name', 'isOpen', 'phone', 'walkIn', 'lineFeeJmd', 'image'], limit: 300 }),
       query(project, token, { collectionId: 'users', where: cmp('role', 'EQUAL', str('dasher')), fields: ['name', 'phone', 'isActive', 'dasherStatus', 'adminRunner'], limit: 400 }),
       query(project, token, { collectionId: 'dashers', fields: ['isOnline', 'activeOrderId', 'cashOwedJmd'], limit: 400 }),
       getDoc(project, token, 'publicStats/launchOffer'),
@@ -642,7 +642,9 @@ async function desk(project, cliToken) {
           change: change && change.state ? { state: change.state, missing: Array.isArray(change.missingNames) ? change.missingNames.map(String) : [], note: String(change.note || ''),
             declinedNote: String(change.declinedNote || ''), proposal: change.proposal ? { totalAmount: Number(change.proposal.totalAmount) || 0, items: (change.proposal.items || []).slice(0, 30).map(deskLine) } : null } : null };
       }).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
-      stores: stores.rows.map(x => ({ id: x.id, name: x.name || x.id, open: x.isOpen !== false, phone: x.phone || '', tablet: !!tablet[x.id], alerts: !!tablet[x.id]?.alerts, walkIn: x.walkIn === true, lineFeeJmd: Number(x.lineFeeJmd) || 0 })).sort((a, b) => a.name.localeCompare(b.name)),
+      stores: stores.rows.map(x => ({ id: x.id, name: x.name || x.id, open: x.isOpen !== false, phone: x.phone || '', tablet: !!tablet[x.id], alerts: !!tablet[x.id]?.alerts, walkIn: x.walkIn === true, lineFeeJmd: Number(x.lineFeeJmd) || 0,
+        // The store's picture (https only), shown beside its orders
+        image: /^https:\/\//.test(String(x.image || '')) ? String(x.image) : '' })).sort((a, b) => a.name.localeCompare(b.name)),
       tasks: tasks.rows.map(t => ({ id: t.id, title: String(t.title || ''), place: String(t.placeLabel || ''), priceJmd: Number(t.priceJmd) || 0, runnerPayJmd: Number(t.runnerPayJmd) || 0, status: t.status, poster: String(t.posterName || ''), runner: String(t.runnerName || ''), createdAt: Number(t.createdAt) || 0, neededBy: Number(t.neededBy) || 0, doneAt: Number(t.doneAt) || 0, problem: String(t.disputeReason || '') }))
         .sort((a, b) => (a.status === 'disputed' ? -1 : 0) - (b.status === 'disputed' ? -1 : 0) || a.createdAt - b.createdAt),
       bankSet: !!String(bank.doc?.bankDetails || '').trim(),
@@ -652,6 +654,8 @@ async function desk(project, cliToken) {
         round: typeof offer.doc?.round === 'string' ? offer.doc.round : '', storeIds: Array.isArray(offer.doc?.storeIds) ? offer.doc.storeIds.map(String) : [],
         nightFrom: Number.isInteger(offer.doc?.nightFrom) ? offer.doc.nightFrom : null, nightTo: Number.isInteger(offer.doc?.nightTo) ? offer.doc.nightTo : null },
       transfersToCheck: transfers.rows.length,
+      // Runner team (the console's runner) switched online from the Orders page (Runner owner.ts teamOnline)
+      teamOnline: !!busy.console_runner?.isOnline,
     };
   };
   try {
@@ -794,7 +798,7 @@ async function findUser(project, cliToken, text) {
 // Every action Runner's ownerAction accepts (functions/src/owner.ts); anything else is refused here first.
 const OWNER_ACTIONS = ['revokeCash', 'restoreCash', 'payAdminCommissions', 'reverseOrder', 'runnerCashIn', 'whatsappNumber', 'whatsappBank', 'botLessons',
   // The order desk, stores and superadmin coins (launch, 10 Nov 2026)
-  'answerOrder', 'assignOrder', 'advanceOrder', 'doorPaid', 'cancelOrder', 'orderMessage', 'storeOpen', 'onlyStoresOpen', 'launchOffer', 'giveCoins', 'allocateCoins',
+  'answerOrder', 'assignOrder', 'advanceOrder', 'doorPaid', 'cancelOrder', 'orderMessage', 'teamOnline', 'storeOpen', 'onlyStoresOpen', 'launchOffer', 'giveCoins', 'allocateCoins',
   // Runners: admin-runner power and the Verify runners decision (26 Nov 2026)
   'setAdminRunner', 'reviewRunner',
   // Already on Runner's side but missing here, so these buttons failed: walk-in stores and Runner Asks

@@ -14,6 +14,7 @@ import { LAUNCH_DAY, daysTo } from './OrderDesk';
 import Signups from './Signups';
 import './RunnerControl.css';
 import RunnerFinances from './RunnerFinances';
+import { IconTile, topicIcon, LEVEL_ICON, SECTION_ICON, TAB_ICON } from './proIcons';
 import { SkControlRoom } from './Skeleton';
 
 // Speed panel: seconds with one decimal, and a colour for good / so-so / slow
@@ -129,9 +130,10 @@ function Item({ i }) {
   const drop = () => setLocal(l => { const next = { ...l.handling }; delete next[i.key]; return { handling: next }; });
   const sorted = () => { setLocal(l => ({ resolved: { ...l.resolved, ...Object.fromEntries(i.resolve.map(k => [k, Date.now()])) } })); addLog({ key: i.key, event: 'sorted', what: `${local.name.trim() || 'Someone'} marked sorted: ${i.what}` }); save(); };
   return (
-    <article className={`rc-item ${i.lv}`}>
-      <span className={`rc-tag ${i.lv}`}>{WORD[i.lv]}</span>
+    <article className={`rc-item pi-item ${i.lv}`}>
+      <IconTile icon={topicIcon(i)} tone={i.lv === 'unknown' ? 'info' : i.lv}/>
       <div>
+        <span className={`rc-tag pi-tag ${i.lv}`}>{React.createElement(LEVEL_ICON[i.lv] || LEVEL_ICON.info, { size: 13, strokeWidth: 2.4, 'aria-hidden': true })}{WORD[i.lv]}</span>
         <p className="rc-what">{i.what}</p>
         <p className="rc-why"><b>Why it matters</b> {i.why}</p>
         <p className="rc-next"><b>What to do</b> {i.next}</p>
@@ -156,7 +158,7 @@ function Section({ s, children, extra }) {
   return (
     <section className={`card rc-sec ${worst}`} id={`sec-${s.id}`}>
       <header>
-        <span className={`rc-dot ${worst}`}/>
+        {SECTION_ICON[s.id] ? <IconTile icon={SECTION_ICON[s.id]} tone={worst === 'good' ? 'accent' : worst} size={16} className="sm"/> : <span className={`rc-dot ${worst}`}/>}
         <h3>{s.title}</h3>
         {shown.length === 0 && <span className="rc-quiet">{s.quiet}</span>}
         <Help>{s.help}</Help>
@@ -791,7 +793,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
           const sec = id === 'now' ? null : r.sections.find(x => SECTION_TAB[x.id] === id);
           const n = sec ? sec.items.filter(i => i.lv === 'act' || i.lv === 'look').length : 0;
           const act = sec ? sec.items.some(i => i.lv === 'act') : false;
-          return <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><small aria-hidden="true">{String(ti + 1).padStart(2, '0')}</small>{label}{n > 0 && <i className={act ? 'act' : 'look'}>{n}</i>}</button>;
+          return <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{TAB_ICON[id] && React.createElement(TAB_ICON[id], { size: 15, strokeWidth: 2, 'aria-hidden': true })}<small aria-hidden="true">{String(ti + 1).padStart(2, '0')}</small>{label}{n > 0 && <i className={act ? 'act' : 'look'}>{n}</i>}</button>;
         })}
       </nav>
 

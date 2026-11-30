@@ -21,6 +21,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { J, jmTime } from './runnerOps';
 import { SkSection } from './Skeleton';
+import { ORDERS_ICON as OI, IconTile, StoreMark } from './proIcons';
 import { DeskOrder, NewOrder, Launch, Asks, Coins, Lines, stage, canAdvance, NEXT_WORD, PAY, CONSOLE_RUNNER } from './OrderDesk';
 
 const POLL_MS = 8000;
@@ -170,18 +171,24 @@ export default function OrdersHub({ api }) {
           <p><span className={`oh-live ${err ? 'off' : ''}`}/>{err ? `Last read failed: ${err}` : `Live · updated ${jmTime(d.at)}`}</p>
         </div>
         <div className="oh-head-act">
+          {/* Runner team online (Runner owner.ts teamOnline): counts as a runner online for customers
+              and the control room, but is never offered orders. Orders show here either way. */}
+          <button className={`oh-online ${d.teamOnline ? 'on' : ''}`} role="switch" aria-checked={!!d.teamOnline} disabled={!!busy}
+            onClick={() => act('online', { action: 'teamOnline', on: !d.teamOnline }, r => r.on ? 'Runner team is online. Customers see a runner online; every order still lands here.' : 'Runner team is offline. Orders still land here.')}>
+            <i aria-hidden="true"/><span><b>Runner team</b><small>{busy === 'online' ? 'Switching…' : d.teamOnline ? 'Online' : 'Offline'}</small></span>
+          </button>
           <button className="btn-ghost" onClick={load}>Refresh</button>
           <button className="btn-primary" onClick={() => { setAdding(true); go('orders'); }}>New order</button>
         </div>
       </header>
 
       <div className="oh-kpis">
-        <button className={`oh-kpi ${needs.length ? 'warn' : ''}`} onClick={() => { go('orders'); pickFilter('needs'); }}><span>Need you now</span><b>{needs.length}</b></button>
-        <button className="oh-kpi" onClick={() => { go('orders'); pickFilter('open'); }}><span>Open orders</span><b>{open.length}</b></button>
-        <button className="oh-kpi" onClick={() => { go('orders'); pickFilter('mine'); }}><span>Runner team runs</span><b>{mine.length}</b></button>
-        <div className={`oh-kpi ${online ? '' : 'warn'}`}><span>Runners online</span><b>{online}<small> / {runners.length}</small></b></div>
-        <button className="oh-kpi" onClick={() => go('stores')}><span>Stores open</span><b>{openStores}<small> / {d.stores.length}</small></b></button>
-        <div className="oh-kpi"><span>Free deliveries</span><b>{d.offer.given}<small> / {d.offer.max}{d.offer.on ? '' : ' · off'}</small></b></div>
+        <button className={`oh-kpi ${needs.length ? 'warn' : ''}`} onClick={() => { go('orders'); pickFilter('needs'); }}><IconTile icon={OI.needs} tone={needs.length ? 'look' : 'accent'} size={16} className="sm"/><span>Need you now</span><b>{needs.length}</b></button>
+        <button className="oh-kpi" onClick={() => { go('orders'); pickFilter('open'); }}><IconTile icon={OI.open} size={16} className="sm"/><span>Open orders</span><b>{open.length}</b></button>
+        <button className="oh-kpi" onClick={() => { go('orders'); pickFilter('mine'); }}><IconTile icon={OI.mine} size={16} className="sm"/><span>Runner team runs</span><b>{mine.length}</b></button>
+        <div className={`oh-kpi ${online || d.teamOnline ? '' : 'warn'}`}><IconTile icon={OI.online} tone={online || d.teamOnline ? 'accent' : 'look'} size={16} className="sm"/><span>Runners online</span><b>{online}<small> / {runners.length}{d.teamOnline ? ' + Runner team' : ''}</small></b></div>
+        <button className="oh-kpi" onClick={() => go('stores')}><IconTile icon={OI.stores} size={16} className="sm"/><span>Stores open</span><b>{openStores}<small> / {d.stores.length}</small></b></button>
+        <div className="oh-kpi"><IconTile icon={OI.offer} size={16} className="sm"/><span>Free deliveries</span><b>{d.offer.given}<small> / {d.offer.max}{d.offer.on ? '' : ' · off'}</small></b></div>
       </div>
 
       {soon > 0 && <div className="oh-alert bad">{soon} order{soon === 1 ? '' : 's'} will be cancelled within 3 minutes unless the store answers. Accept {soon === 1 ? 'it' : 'them'} below.</div>}
@@ -190,7 +197,7 @@ export default function OrdersHub({ api }) {
 
       <nav className="oh-views" aria-label="Orders page">
         {[['orders', 'Orders', needs.length], ['stores', 'Stores & offers', null], ['asks', 'Runner Asks', asksOpen], ['coins', 'Accounts & coins', null]].map(([id, label, n]) => (
-          <button key={id} className={view === id ? 'on' : ''} onClick={() => go(id)}>{label}{n ? <i>{n}</i> : null}</button>
+          <button key={id} className={view === id ? 'on' : ''} onClick={() => go(id)}>{React.createElement(OI.views[id], { size: 15, 'aria-hidden': true })}{label}{n ? <i>{n}</i> : null}</button>
         ))}
       </nav>
 
@@ -199,7 +206,7 @@ export default function OrdersHub({ api }) {
         <div className="oh-bar">
           <div className="oh-seg" role="tablist">
             {FILTERS.map(([id, label, n]) => (
-              <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? 'on' : ''} onClick={() => pickFilter(id)}>{label}{n !== null && n !== undefined ? <i className={id === 'needs' && n ? 'warn' : ''}>{n}</i> : null}</button>
+              <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? 'on' : ''} onClick={() => pickFilter(id)}>{React.createElement(OI.filters[id], { size: 14, 'aria-hidden': true })}{label}{n !== null && n !== undefined ? <i className={id === 'needs' && n ? 'warn' : ''}>{n}</i> : null}</button>
             ))}
           </div>
           {historyOn && (
@@ -223,7 +230,7 @@ export default function OrdersHub({ api }) {
               return (
                 <div key={o.id} role="listitem" className={`oh-row ${sel === o.id ? 'sel' : ''} ${k === 'closed' ? 'closed' : ''}`} onClick={() => setSel(o.id)}>
                   <span><em className={`oh-pill ${tone}`}>{isMine && k === 'moving' ? 'Runner team' : word}</em>{left !== null && <small className={left <= 3 ? 'late' : ''}>{left} min left</small>}</span>
-                  <span className="oh-ord"><b>#{o.code} · {o.storeName || 'Store'}</b><small>{age(o.createdAt)} ago · {PAY(o)}{o.deliveryDiscountJmd ? ' · free delivery' : ''}</small></span>
+                  <span className="oh-ord"><StoreMark name={o.storeName} image={d.stores.find(x => x.id === o.storeId)?.image} size={34}/><b>#{o.code} · {o.storeName || 'Store'}</b><small>{age(o.createdAt)} ago · {PAY(o)}{o.deliveryDiscountJmd ? ' · free delivery' : ''}</small></span>
                   <span className="oh-cust"><b>{o.customer}</b><small>{o.fulfilment === 'pickup' ? 'Pickup' : o.place || 'No place'}</small></span>
                   <span className="oh-run">{isMine ? <b>Runner team</b> : o.dasherId ? (runners.find(x => x.id === o.dasherId)?.name || o.dasherName || 'Runner') : <small>None yet</small>}{k !== 'closed' && STATUS_WORD[o.status] ? <small>{STATUS_WORD[o.status]}</small> : null}</span>
                   <span className="r oh-amt">{J(o.totalAmount)}</span>
@@ -236,6 +243,7 @@ export default function OrdersHub({ api }) {
             })}
             {!rows.length && !(historyOn && !hist) && (
               <div className="oh-none">
+                <IconTile icon={filter === 'needs' ? OI.filters.delivered : OI.filters[filter] || OI.open} tone={filter === 'needs' ? 'good' : 'accent'} size={22} className="lg"/>
                 <b>{filter === 'needs' ? 'Nothing needs you right now' : filter === 'mine' ? 'Runner team has no runs' : 'No orders here'}</b>
                 <p>{filter === 'needs' ? 'New orders appear here within seconds, with a Mac alert and a sound.' : q ? 'Nothing matches the search.' : 'They show up here as they come in.'}</p>
               </div>
@@ -243,13 +251,14 @@ export default function OrdersHub({ api }) {
           </div>
 
           <aside className="oh-detail" aria-label="Order">
-            {!chosen ? <div className="oh-none"><b>No order chosen</b><p>Pick an order on the left to see everything about it and step in.</p></div>
-              : chosen.k === 'closed' ? <ClosedOrder o={chosen.o} runners={runners}/>
+            {!chosen ? <div className="oh-none"><IconTile icon={OI.views.orders} size={22} className="lg"/><b>No order chosen</b><p>Pick an order on the left to see everything about it and step in.</p></div>
+              : chosen.k === 'closed' ? <ClosedOrder o={chosen.o} runners={runners} stores={d.stores}/>
                 : (() => {
                   const plan = acceptPlan(chosen.o);
                   return (<>
                     {plan?.steps && (
                       <div className="oh-accept">
+                        <IconTile icon={OI.mine} size={18}/>
                         <div><b>{plan.confirm ? 'With another runner' : 'Runner team can take this'}</b><span>{plan.confirm ? 'Take it over if they can\'t finish it.' : 'One tap: it\'s accepted and Runner team runs it.'}</span></div>
                         <button className={plan.confirm ? 'btn-ghost' : 'btn-primary'} disabled={!!busy} onClick={() => accept(chosen.o)}>{busy === `acc${chosen.o.id}` ? 'Accepting…' : plan.label}</button>
                       </div>
@@ -262,19 +271,19 @@ export default function OrdersHub({ api }) {
       </>)}
 
       {view === 'stores' && <Launch d={d} api={api} project={project} busy={busy} setBusy={setBusy} setMsg={setMsg} act={act} load={load} launchDate="" runners={runners}/>}
-      {view === 'asks' && ((d.tasks || []).length ? <Asks d={d} busy={busy} act={act}/> : <div className="oh-none"><b>No Runner Asks open</b><p>Paid tasks customers post show up here.</p></div>)}
+      {view === 'asks' && ((d.tasks || []).length ? <Asks d={d} busy={busy} act={act}/> : <div className="oh-none"><IconTile icon={OI.views.asks} size={22} className="lg"/><b>No Runner Asks open</b><p>Paid tasks customers post show up here.</p></div>)}
       {view === 'coins' && <Coins api={api} project={project}/>}
     </div>
   );
 }
 
 // A delivered or cancelled order: what it was and how it ended. Nothing to act on.
-function ClosedOrder({ o, runners }) {
+function ClosedOrder({ o, runners, stores = [] }) {
   const [tone, word] = CLOSED_PILL[o.status] || ['muted', o.status];
   const runner = o.dasherId === CONSOLE_RUNNER ? 'Runner team' : o.dasherId ? (runners.find(x => x.id === o.dasherId)?.name || o.dasherName || 'Runner') : 'No runner';
   return (
     <div className="desk-order docket closed">
-      <div className="dk-head"><span className="dk-code">#{o.code}</span><span className="dk-store">{o.storeName || 'Store'}</span><span className="dk-pay">{PAY(o)}</span><span className="dk-amt">{J(o.totalAmount)}</span></div>
+      <div className="dk-head"><StoreMark name={o.storeName} image={stores.find(x => x.id === o.storeId)?.image} size={40}/><span className="dk-code">#{o.code}</span><span className="dk-store">{o.storeName || 'Store'}</span><span className="dk-pay">{PAY(o)}</span><span className="dk-amt">{J(o.totalAmount)}</span></div>
       <p className="rc-why"><em className={`oh-pill ${tone}`}>{word}</em> {o.customer} · {o.fulfilment === 'pickup' ? 'Pickup' : o.place || 'No place'} · placed {jmTime(o.createdAt)}
         {o.deliveredAt ? ` · delivered ${jmTime(o.deliveredAt)}` : ''}{o.cancelledAt ? ` · cancelled ${jmTime(o.cancelledAt)}` : ''} · {runner}</p>
       {(o.cancelReason || o.cancelNote) && <p className="rc-why"><b>Why</b> {[o.cancelReason, o.cancelNote].filter(Boolean).join(': ').replace(/_/g, ' ')}</p>}
