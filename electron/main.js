@@ -7,6 +7,8 @@ const fs = require('fs/promises');
 const path = require('path');
 const fsSync = require('fs');
 const { pathToFileURL } = require('url');
+const { IS_WIN, fixPath } = require('./platform');
+fixPath(); // Windows: git, node and firebase on PATH when started from the Start menu
 const venture = require('./venture');
 const live = require('./live');
 const backup = require('./backup');
@@ -132,6 +134,12 @@ ipcMain.handle('outreach:videos', () => {
 });
 // Put a file on the clipboard the way Finder's ⌘C does (AppleScript), or failing that as a file list
 const copyFile = file => new Promise(resolve => {
+  // Windows: the same as Explorer's Ctrl+C on the file, so Ctrl+V pastes it into WhatsApp
+  if (IS_WIN) {
+    const ps = `Set-Clipboard -LiteralPath '${file.replace(/'/g, "''")}'`;
+    require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 15000 }, err => resolve(!err));
+    return;
+  }
   require('child_process').execFile('osascript', ['-e', `set the clipboard to (POSIX file ${JSON.stringify(file)})`], err => {
     if (!err) return resolve(true);
     try {
@@ -147,7 +155,8 @@ ipcMain.handle('outreach:send', async (_e, { phone, text, video } = {}) => {
   let copied = false;
   const file = videoFile(video);
   if (file && fsSync.existsSync(file)) copied = await copyFile(file);
-  const appInstalled = fsSync.existsSync('/Applications/WhatsApp.app');
+  // Windows: WhatsApp Desktop registers the whatsapp:// link type when installed
+  const appInstalled = IS_WIN ? !!app.getApplicationNameForProtocol('whatsapp://') : fsSync.existsSync('/Applications/WhatsApp.app');
   const msg = encodeURIComponent(String(text || '').slice(0, 3000));
   shell.openExternal(appInstalled ? `whatsapp://send?phone=${d}&text=${msg}` : `https://wa.me/${d}?text=${msg}`);
   return { ok: true, copied, app: appInstalled };
@@ -167,7 +176,7 @@ backup.register(() => win);
 
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { role: 'appMenu' },
+    IS_WIN ? { role: 'fileMenu' } : { role: 'appMenu' }, // the app menu exists only on the Mac
     { role: 'editMenu' },
     {
       label: 'View',

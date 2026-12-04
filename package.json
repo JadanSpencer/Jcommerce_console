@@ -13,12 +13,13 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "DISABLE_ESLINT_PLUGIN=true react-scripts build",
+    "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "electron": "env -u ELECTRON_RUN_AS_NODE electron .",
     "electron:dev": "env -u ELECTRON_RUN_AS_NODE ELECTRON_START_URL=http://localhost:3000 electron .",
     "app:build": "npm run build && electron-builder --mac",
+    "app:build:win": "npm run build && electron-builder --win",
     "app:install": "npm run app:build && rm -rf \"/Applications/JCommerce Console.app\" && cp -R \"dist/mac/JCommerce Console.app\" /Applications/"
   },
   "eslintConfig": {
@@ -68,6 +69,26 @@
         "dir"
       ],
       "identity": null
+    },
+    "win": {
+      "icon": "electron/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "JCommerce Console",
+      "artifactName": "JCommerce-Console-Setup-${version}.exe"
     }
   }
 }

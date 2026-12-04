@@ -6,14 +6,15 @@
 //   - live money data from the venture's Firestore, read with this Mac's
 //     existing Firebase CLI login. No keys are stored by the console.
 const { ipcMain, dialog, shell } = require('electron');
-const { spawn, execFile } = require('child_process');
+const { execFile } = require('child_process');
 const fs = require('fs/promises');
 const path = require('path');
 const os = require('os');
 const dns = require('dns').promises;
 const { ops, ownerAction, findOrder, desk, recentOrders, receiptImage, runnerFinance, findUser, signups, orderPing } = require('./ops');
 
-const SHELL = '/bin/zsh'; // login shell, so npm/firebase are on PATH when launched from Finder
+// Commands go through the login shell on the Mac, cmd.exe on Windows (platform.js)
+const { IS_WIN, runShell, quiet } = require('./platform');
 
 // The only commands the console may run. Fixed strings: nothing typed in the
 // app ever reaches a shell.
@@ -24,7 +25,7 @@ const CHECKS = {
   'test-payments': { label: 'Payment tests',       cmd: 'npm --prefix functions run test:payments', fnScript: 'test:payments' },
   'test-rules':    { label: 'Security rules tests', cmd: 'npm run test:rules', script: 'test:rules' },
   'check':         { label: 'Full check',          cmd: 'npm run check', script: 'check' },
-  'audit':         { label: 'Dependency audit',    cmd: 'npm audit --omit=dev || true' },
+  'audit':         { label: 'Dependency audit',    cmd: `npm audit --omit=dev || ${IS_WIN ? 'exit /b 0' : 'true'}` },
 };
 
 const exec = (file, args, cwd) => new Promise(resolve => {
@@ -235,7 +236,7 @@ async function cliToken(forceRefresh) {
     catch (e) { if (e.reauth) { fresh = null; return null; } }
   }
   // Fallback: any CLI call refreshes the saved token
-  await new Promise(resolve => { const p = spawn(SHELL, ['-lc', 'firebase projects:list >/dev/null 2>&1']); p.on('close', resolve); p.on('error', resolve); });
+  await new Promise(resolve => { const p = runShell(quiet('firebase projects:list')); p.on('close', resolve); p.on('error', resolve); });
   cfg = await readJson(CLI_CONFIG);
   return cfg?.tokens?.access_token || null;
 }
@@ -339,7 +340,7 @@ function register(getWindow) {
     if (running) return { ok: false, error: 'Another check is still running' };
     const runId = Date.now();
     const send = payload => getWindow()?.webContents.send('venture:output', { runId, id, ...payload });
-    const child = spawn(SHELL, ['-lc', check.cmd], { cwd: dir, env: { ...process.env, FORCE_COLOR: '0', CI: '1' } });
+    const child = runShell(check.cmd, { cwd: dir, env: { ...process.env, FORCE_COLOR: '0', CI: '1' } });
     running = child;
     send({ chunk: `$ ${check.cmd}\n` });
     child.stdout.on('data', d => send({ chunk: String(d) }));
