@@ -24,8 +24,11 @@ const keyFile = () => path.join(app.getPath('userData'), 'backup-key.json');
 const stateFile = () => path.join(app.getPath('userData'), 'backup-state.json');
 const readJson = async f => { try { return JSON.parse(await fs.readFile(f, 'utf8')); } catch { return {}; } };
 
-// iCloud Drive when it's on (synced online by the Mac), otherwise Documents
-const ICLOUD = path.join(os.homedir(), 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
+// iCloud Drive when it's on (synced online), otherwise Documents. On Windows
+// that's the iCloud for Windows folder, if installed.
+const ICLOUD = process.platform === 'win32'
+  ? path.join(os.homedir(), 'iCloudDrive')
+  : path.join(os.homedir(), 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
 async function folder() {
   let base = path.join(app.getPath('documents'));
   let online = false;
@@ -170,6 +173,17 @@ function register(getWin) {
   // A new email in the Mac's Mail app with the backup attached. If Mail isn't
   // set up, the file is shown in Finder to drag into Gmail instead.
   ipcMain.handle('backup:email', (_e, file) => new Promise(resolve => {
+    // Windows has no scriptable Mail app: open a new email in the default mail
+    // program or Gmail, and show the file in Explorer to attach (email links
+    // can't carry an attachment).
+    if (process.platform === 'win32') {
+      const subject = encodeURIComponent(path.basename(file, '.html'));
+      const body = encodeURIComponent('Encrypted Jcommerce backup. Open the attached file in a browser on a computer and type the backup password.');
+      shell.showItemInFolder(file);
+      shell.openExternal(`mailto:${OWNER_EMAIL}?subject=${subject}&body=${body}`).catch(() => {});
+      resolve({ ok: false, error: 'A new email is open and the backup is shown in File Explorer. Drag the file into the email to attach it.' });
+      return;
+    }
     const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const script = `tell application "Mail"
   set m to make new outgoing message with properties {subject:"${esc(path.basename(file, '.html'))}", content:"Encrypted Jcommerce backup. Open the attached file in a browser on a computer and type the backup password." & return & return, visible:true}
