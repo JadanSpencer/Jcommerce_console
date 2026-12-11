@@ -10,7 +10,6 @@ import BackupPanel from './BackupPanel';
 import { backupDocument } from './backupDoc';
 import { PARTS } from './runnerParts';
 import { Walk, WalkHome } from './WalkSection';
-import { artOf } from './art3d';
 import { VERSES, walkXP } from './walkRules';
 import Outreach, { SalesBar, outreachCfg, outreachXP, sentOn } from './Outreach';
 import {
@@ -390,11 +389,11 @@ const calcXP = data => xpLedger(data).reduce((t, r) => t + r.net, 0) - (Number(d
 //   steps      reached by finishing a list of steps
 //   number     a figure to hit; some track themselves from real data
 const GOAL_AREAS = [
-  { id:'Business', hex:'#F28B6B' },
-  { id:'Money',    hex:'#F2B84B' },
-  { id:'School',   hex:'#7C8CFF' },
-  { id:'Health',   hex:'#3DD68C' },
-  { id:'Personal', hex:'#C29BF5' },
+  { id:'Business', hex:'#C98A5E' },
+  { id:'Money',    hex:'#C9A54E' },
+  { id:'School',   hex:'#7C86E0' },
+  { id:'Health',   hex:'#5FA88A' },
+  { id:'Personal', hex:'#A08BD0' },
 ];
 const GOAL_AREA_HEX = Object.fromEntries(GOAL_AREAS.map(a => [a.id, a.hex]));
 const GOAL_KINDS = [
@@ -2146,7 +2145,6 @@ function App() {
         <div className="office-folder" style={{ '--fh': SECTION_HUES[tab]?.[0] ?? 355 }}>
         {tab !== 'orders' && <div className="office-tab" key={`tab-${tab}`}>
           <span className="office-seal" lang="ja" aria-hidden="true">{currentNav.jp}</span>
-          {artOf(tab) && <img className="office-art" src={artOf(tab)} alt="" aria-hidden="true" draggable={false}/>}
           <span className="office-titles">
             {currentNav.group && <span className="office-drawer">{currentNav.group}</span>}
             <b>{currentNav.label}</b>
@@ -2227,7 +2225,7 @@ function App() {
         {navItems.map((n,i) => (<React.Fragment key={n.id}>
           {n.group && n.group !== navItems[i - 1]?.group && <div className="nav-group">{n.group}</div>}
           <button className={`nav-btn ${tab===n.id?'active':''}`} onClick={()=>setTab(n.id)} style={{'--i':i}} title={i < 10 ? `${n.label} (⌘${(i+1)%10})` : n.label}>
-            <span className="nav-icon">{artOf(n.id) ? <img className="nav-art" src={artOf(n.id)} alt="" aria-hidden="true" draggable={false}/> : <n.icon />}</span>
+            <span className="nav-icon"><n.icon /></span>
             <span className="nav-lbl">{n.label}</span>
             {n.badge > 0 && <span className="nav-badge">{n.badge}</span>}
             <span className="nav-jp" lang="ja" aria-hidden="true">{n.jp}</span>
@@ -3968,7 +3966,7 @@ function studyPenalty(courses, timers, todos, todayStr, since = '') {
   });
   return m;
 }
-const COURSE_HEX = ['#7C8CFF', '#3DC9B0', '#F28B6B', '#C29BF5', '#F2B84B', '#5AB8F5'];
+const COURSE_HEX = ['#7C86E0', '#5FA88A', '#C98A5E', '#A08BD0', '#C9A54E', '#5E9FD0'];
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const leavesOf = nodes => (nodes || []).flatMap(n => (n.children?.length ? leavesOf(n.children) : [n]));
 const nodeDone = n => (n.children?.length ? n.children.every(nodeDone) : !!n.done);
@@ -4030,7 +4028,7 @@ const studyXP = (courses, timers, todayStr) => courses.reduce((s, c) => s + cour
 
 // ── Work / School / Life: where this week's hours actually went ─────────────
 const BALANCE_DEFAULT = { School: 25, Work: 20, Life: 10 };
-const BALANCE_HEX = { School: '#7C8CFF', Work: '#F28B6B', Life: '#3DC9B0' };
+const BALANCE_HEX = { School: '#7C86E0', Work: '#C98A5E', Life: '#5FA88A' };
 function weekBalance(schedule, timers, todayStr) {
   const monday = mondayOf(todayStr), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   const out = { School: { planned: 0, done: 0 }, Work: { planned: 0, done: 0 }, Life: { planned: 0, done: 0 } };
@@ -4425,9 +4423,9 @@ function CourseModal({ data, todayStr, onSave, onDelete, onClose }) {
 // Three calendars (Work / School / Personal) that can be shown or hidden,
 // a week grid for the desktop and a day agenda for narrow screens.
 const SCHED_CALS = [
-  { id:'Work',     hex:'#F28B6B' },
-  { id:'School',   hex:'#7C8CFF' },
-  { id:'Personal', hex:'#3DC9B0' },
+  { id:'Work',     hex:'#C98A5E' },
+  { id:'School',   hex:'#7C86E0' },
+  { id:'Personal', hex:'#5FA88A' },
 ];
 const SCHED_HEX = Object.fromEntries(SCHED_CALS.map(c => [c.id, c.hex]));
 const HOUR_PX = 56;
