@@ -28,6 +28,8 @@ const CHECKS = {
   'audit':         { label: 'Dependency audit',    cmd: `npm audit --omit=dev || ${IS_WIN ? 'exit /b 0' : 'true'}` },
 };
 
+// git from PATH on Windows; the Mac's system git otherwise
+const GIT = IS_WIN ? 'git' : '/usr/bin/git';
 const exec = (file, args, cwd) => new Promise(resolve => {
   execFile(file, args, { cwd, timeout: 15000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => resolve(err ? '' : String(stdout)));
 });
@@ -99,7 +101,23 @@ async function isDir(dir) {
   try { return (await fs.stat(dir)).isDirectory(); } catch { return false; }
 }
 
+// Ventures are saved with the Mac's folder paths (/Users/<name>/Documents/...).
+// On Windows the same folder is looked for under this user's Documents: first
+// the same relative path, then a folder of the same name directly in Documents
+// (matched without regard to case, as Windows does).
+async function localDir(dir) {
+  if (!dir || !IS_WIN || !/^\/Users\/[^/]+\//.test(dir)) return dir;
+  const docs = path.join(os.homedir(), 'Documents');
+  const m = dir.match(/^\/Users\/[^/]+\/Documents\/(.+?)\/?$/);
+  const tries = [];
+  if (m) tries.push(path.join(docs, ...m[1].split('/')));
+  tries.push(path.join(docs, path.basename(dir.replace(/\/+$/, ''))));
+  for (const t of tries) if (await isDir(t)) return t;
+  return dir;
+}
+
 async function overview(dir) {
+  dir = await localDir(dir);
   if (!dir || !(await isDir(dir))) return { ok: false, error: 'Folder not found' };
   const pkg = await readJson(path.join(dir, 'package.json'));
   const fnPkg = await readJson(path.join(dir, 'functions', 'package.json'));
@@ -109,15 +127,15 @@ async function overview(dir) {
   const isRepo = await exists(path.join(dir, '.git'));
   let git = null;
   if (isRepo) {
-    const status = await exec('/usr/bin/git', ['status', '--porcelain=v1', '-b'], dir);
+    const status = await exec(GIT, ['status', '--porcelain=v1', '-b'], dir);
     const lines = status.split('\n').filter(Boolean);
     const head = lines[0] || '';
     const m = head.match(/^## ([^.\s]+)(?:\.\.\.(\S+))?(?: \[(.*)\])?/);
     const ahead = Number((m?.[3] || '').match(/ahead (\d+)/)?.[1] || 0);
     const behind = Number((m?.[3] || '').match(/behind (\d+)/)?.[1] || 0);
-    const log = await exec('/usr/bin/git', ['log', '-8', '--pretty=format:%h\t%ct\t%s'], dir);
-    const remote = (await exec('/usr/bin/git', ['remote', 'get-url', 'origin'], dir)).trim();
-    const offRemote = Number((await exec('/usr/bin/git', ['rev-list', '--count', 'HEAD', '--not', '--remotes'], dir)).trim()) || 0;
+    const log = await exec(GIT, ['log', '-8', '--pretty=format:%h\t%ct\t%s'], dir);
+    const remote = (await exec(GIT, ['remote', 'get-url', 'origin'], dir)).trim();
+    const offRemote = Number((await exec(GIT, ['rev-list', '--count', 'HEAD', '--not', '--remotes'], dir)).trim()) || 0;
     git = {
       branch: m?.[1] || '', upstream: m?.[2] || '', ahead: Math.max(ahead, remote ? offRemote : 0), behind,
       dirty: lines.slice(1).map(l => ({ state: l.slice(0, 2).trim(), file: l.slice(3) })),
@@ -127,7 +145,7 @@ async function overview(dir) {
   }
 
   // Secrets inventory: names + masked previews only. Full values never leave this file.
-  const tracked = isRepo ? new Set((await exec('/usr/bin/git', ['ls-files'], dir)).split('\n')) : new Set();
+  const tracked = isRepo ? new Set((await exec(GIT, ['ls-files'], dir)).split('\n')) : new Set();
   const secrets = [], files = [];
   for (const rel of ['', 'functions']) {
     let names = [];
@@ -311,7 +329,7 @@ function register(getWindow) {
   ipcMain.handle('venture:billing', (_e, project) => billing(project));
   ipcMain.handle('venture:money', (_e, { project, days }) => money(project, days));
   // The control room's read-only snapshot of a live service (see ops.js)
-  ipcMain.handle('venture:ops', (_e, { project, dir } = {}) => ops(project, dir, cliToken));
+  ipcMain.handle('venture:ops', async (_e, { project, dir } = {}) => ops(project, await localDir(dir), cliToken));
   // The control room's only writes, through Runner's own checked endpoint
   ipcMain.handle('venture:ownerAction', (_e, { project, body } = {}) => ownerAction(project, cliToken, body));
   ipcMain.handle('venture:findOrder', (_e, { project, query } = {}) => findOrder(project, cliToken, query));
@@ -327,14 +345,16 @@ function register(getWindow) {
     const r = await dialog.showOpenDialog(getWindow(), { properties: ['openDirectory'], message: 'Choose the project folder' });
     return r.canceled ? null : r.filePaths[0];
   });
-  // Shows the folder in Finder. Opens nothing else.
-  ipcMain.handle('venture:open', async (_e, dir) => ((await isDir(dir)) ? !(await shell.openPath(dir)) : false));
-  ipcMain.handle('venture:doc', async (_e, { dir, file }) => {
+  // Shows the folder in Finder or Explorer. Opens nothing else.
+  ipcMain.handle('venture:open', async (_e, d) => { const dir = await localDir(d); return (await isDir(dir)) ? !(await shell.openPath(dir)) : false; });
+  ipcMain.handle('venture:doc', async (_e, { dir: d, file }) => {
+    const dir = await localDir(d);
     if (!/^[\w .-]+\.md$/i.test(file || '')) return { ok: false, error: 'Not a document' };
     try { return { ok: true, text: (await fs.readFile(path.join(dir, path.basename(file)), 'utf8')).slice(0, 200000) }; }
     catch { return { ok: false, error: 'Could not read it' }; }
   });
-  ipcMain.handle('venture:run', async (_e, { dir, id }) => {
+  ipcMain.handle('venture:run', async (_e, { dir: d, id }) => {
+    const dir = await localDir(d);
     const check = CHECKS[id];
     if (!check || !(await isDir(dir))) return { ok: false, error: 'Unknown check' };
     if (running) return { ok: false, error: 'Another check is still running' };

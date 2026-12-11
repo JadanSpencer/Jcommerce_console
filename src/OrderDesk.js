@@ -21,6 +21,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { J, jmTime } from './runnerOps';
 import { SkPerson, SkSection } from './Skeleton';
+import { HERE, REOPEN } from './platformText';
 
 const POLL_MS = 8000;
 const STEP = { pending: 'Waiting', accepted: 'Runner has it', picking_up: 'At the store', on_the_way: 'On the way' };
@@ -218,7 +219,7 @@ function ReceiptBlock({ o, busy, act, api, project }) {
   if (r.state === 'rejected') return <p className="rc-why"><b>Receipt sent back</b>{r.note ? `: "${r.note}"` : ''}. Waiting for {o.customer} to send another, or pay cash.</p>;
   if (r.state !== 'sent') return null;
   const show = async () => {
-    if (!api?.receiptImage) { setImg({ ok: false, error: 'Quit JCommerce Console with ⌘Q and open it again to see receipts.' }); return; }
+    if (!api?.receiptImage) { setImg({ ok: false, error: `${REOPEN} to see receipts.` }); return; }
     setImg({ loading: true });
     setImg(await api.receiptImage(project, o.id));
   };
@@ -618,7 +619,7 @@ export function Launch({ d, api, project, busy, setBusy, setMsg, act, load, laun
       </div>
 
       <h4>Stores</h4>
-      <p className="rc-small">{past ? '' : 'Tick the stores that open at launch (kept on this Mac). '}Open and Close change a store right now. Walk-in is for stores with no agreement (KFC, Burger King, Mother's): orders go straight to runners, who buy at the counter; delivery only; the line fee goes to the runner.</p>
+      <p className="rc-small">{past ? '' : `Tick the stores that open at launch (kept on ${HERE}). `}Open and Close change a store right now. Walk-in is for stores with no agreement (KFC, Burger King, Mother's): orders go straight to runners, who buy at the counter; delivery only; the line fee goes to the runner.</p>
       <ul className="desk-stores">
         {d.stores.map(x => (
           <li key={x.id} className={!past && ids.includes(x.id) ? 'picked' : ''}>

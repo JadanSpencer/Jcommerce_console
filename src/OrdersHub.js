@@ -23,6 +23,7 @@ import { J, jmTime } from './runnerOps';
 import { SkSection } from './Skeleton';
 import { ORDERS_ICON as OI, IconTile, StoreMark } from './proIcons';
 import { DeskOrder, NewOrder, Launch, Asks, Coins, Lines, stage, canAdvance, NEXT_WORD, PAY, CONSOLE_RUNNER } from './OrderDesk';
+import { REOPEN } from './platformText';
 
 const POLL_MS = 8000;
 const HISTORY_POLL_MS = 60000;
@@ -149,7 +150,7 @@ export default function OrdersHub({ api }) {
   const chosen = rows.find(x => x.o.id === sel) || open.find(x => x.o.id === sel) || (closed.find(o => o.id === sel) ? { o: closed.find(o => o.id === sel), k: 'closed' } : null);
   useEffect(() => { if (!chosen && rows.length) setSel(rows[0].o.id); }, [rows.length, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!api?.desk) return <div className="oh"><div className="oh-empty"><b>The Orders page needs the Mac app.</b><p>Quit JCommerce Console with ⌘Q and open it again.</p></div></div>;
+  if (!api?.desk) return <div className="oh"><div className="oh-empty"><b>The Orders page needs the desktop app.</b><p>{REOPEN}.</p></div></div>;
   if (!d) return err
     ? <div className="oh"><div className="oh-empty"><b>Couldn't read Runner's orders</b><p>{err}</p><button className="btn-primary" onClick={load}>Try again</button></div></div>
     : <div className="oh" role="status" aria-label="Reading Runner's orders"><SkSection rows={0} tiles={5}/><SkSection rows={5}/></div>;
@@ -245,7 +246,7 @@ export default function OrdersHub({ api }) {
               <div className="oh-none">
                 <IconTile icon={filter === 'needs' ? OI.filters.delivered : OI.filters[filter] || OI.open} tone={filter === 'needs' ? 'good' : 'accent'} size={22} className="lg"/>
                 <b>{filter === 'needs' ? 'Nothing needs you right now' : filter === 'mine' ? 'Runner team has no runs' : 'No orders here'}</b>
-                <p>{filter === 'needs' ? 'New orders appear here within seconds, with a Mac alert and a sound.' : q ? 'Nothing matches the search.' : 'They show up here as they come in.'}</p>
+                <p>{filter === 'needs' ? 'New orders appear here within seconds, with a desktop alert and a sound.' : q ? 'Nothing matches the search.' : 'They show up here as they come in.'}</p>
               </div>
             )}
           </div>

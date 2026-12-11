@@ -7,6 +7,7 @@ import { db } from './firebase';
 import './Walk.css';
 import { BookOpen, Flame, Cherry, Shield, Hammer, Droplets } from 'lucide-react';
 import { BOOKS, FRUIT, PRAYER_PROMPTS, bookName, chapterUrl, nextChapter, verseOf, treeOf, workOf, cleanRun, isSunday } from './walkRules';
+import { HERE } from './platformText';
 
 // ── The tree ────────────────────────────────────────────────────────────────
 // A cut-away garden: sky above, the tree, the ground line, and under it the
@@ -374,7 +375,7 @@ export function Walk({ walk = [], setup, leads = [], habits = [], outreachTarget
               <button className="btn-ghost" onClick={() => { quiet(saveSetup(setup, { plan: { book: pb, chapter: pc } })); setEditPlan(false); }}>Save</button>
             </div>}
             <textarea className="input wd-word" rows={5} placeholder="Study notes: what did God say to you in it? Verses that stood out, what to obey, what to pray about." value={notes.text ?? (w.word || '')} onChange={e => notes.change(e.target.value)} onBlur={notes.flush}/>
-            <div className={`wd-saved ${notes.state}`}>{{ saving: 'Saving…', local: 'Kept on this Mac. It sends when the connection is back.', saved: 'Saved', failed: 'Not saved to the cloud yet. It is kept on this Mac and tries again as you type.' }[notes.state] || (w.word ? 'Saved' : 'Saves as you type')}</div>
+            <div className={`wd-saved ${notes.state}`}>{{ saving: 'Saving…', local: `Kept on ${HERE}. It sends when the connection is back.`, saved: 'Saved', failed: `Not saved to the cloud yet. It is kept on ${HERE} and tries again as you type.` }[notes.state] || (w.word ? 'Saved' : 'Saves as you type')}</div>
           </div>
 
           <div className="card wd-block">
