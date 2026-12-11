@@ -1,0 +1,205 @@
+/* ═══════════════════════════════════════════════════════════════════
+   QUIET (10 Dec 2026): loaded last. The owner chose "quiet pro tool":
+   the look of a serious product, not a template. Rules:
+   - neutral near-black, no tint, no gradients, no glass, no shadows
+   - one accent (indigo), used only for focus, selection and the
+     primary action; red, amber, green only mean bad, look, good
+   - thin line icons, no illustrations or decoration
+   - Inter, small and dense: 13-14px body, 600 weight for headings
+   - hairline borders do the structure; radius 6-8px
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --q-bg: #0B0B0D;
+  --q-side: #0E0E10;
+  --q-panel: #121215;
+  --q-panel-hi: #17171B;
+  --q-sunk: #0E0E11;
+  --q-line: #1F1F24;
+  --q-line-hi: #2A2A31;
+  --q-ink-0: #EDEDEF;
+  --q-ink-1: #C9C9CF;
+  --q-ink-2: #8B8B94;
+  --q-ink-3: #5F5F68;
+  --q-accent: #5E6AD2;
+  --q-accent-hi: #7C86E0;
+  --q-accent-soft: rgba(94, 106, 210, 0.14);
+  --q-good: #4CB782; --q-warn: #E2A33D; --q-bad: #E5534B;
+  --q-good-soft: rgba(76, 183, 130, 0.12); --q-warn-soft: rgba(226, 163, 61, 0.12); --q-bad-soft: rgba(229, 83, 75, 0.12);
+  --q-r: 8px; --q-r-sm: 6px;
+  --q-font: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+
+  /* Every older layer reads these */
+  --pro-bg: var(--q-bg); --pro-side: var(--q-side); --pro-card: var(--q-panel); --pro-card-hi: var(--q-panel-hi);
+  --pro-line: var(--q-line); --pro-line-hi: var(--q-line-hi);
+  --pro-accent: var(--q-accent); --pro-accent-hi: var(--q-accent-hi); --pro-accent-soft: var(--q-accent-soft);
+  --pro-good: var(--q-good); --pro-good-soft: var(--q-good-soft);
+  --pro-warn: var(--q-warn); --pro-warn-soft: var(--q-warn-soft);
+  --pro-bad: var(--q-bad); --pro-bad-soft: var(--q-bad-soft);
+  --pro-ink-0: var(--q-ink-0); --pro-ink-1: var(--q-ink-1); --pro-ink-2: var(--q-ink-2); --pro-ink-3: var(--q-ink-3);
+  --pro-r: var(--q-r); --pro-r-sm: var(--q-r-sm);
+  --ink-0: var(--q-ink-0); --ink-1: var(--q-ink-1); --ink-2: var(--q-ink-2); --ink-3: var(--q-ink-3); --ink-4: var(--q-line-hi);
+  --gold-700: #4A55B8; --gold-500: var(--q-accent); --gold-400: var(--q-accent-hi); --gold-300: var(--q-accent-hi); --gold-200: #C5CAF2; --gold-glow: transparent;
+  --seal: var(--q-accent); --steel: var(--q-ink-2); --ice: var(--q-ink-1);
+  --lq-good: var(--q-good); --lq-warn: var(--q-warn); --lq-bad: var(--q-bad);
+  --lq-panel: var(--q-panel); --lq-panel-hi: var(--q-panel-hi); --lq-line: var(--q-line); --lq-line-hi: var(--q-line-hi);
+  --lq-r: var(--q-r); --lq-r-sm: var(--q-r-sm);
+  --fe: var(--q-font); --fs: var(--q-font);
+}
+
+/* ─── Base ──────────────────────────────────────────────────────── */
+html body, .app { background: var(--q-bg) !important; color: var(--q-ink-1); }
+.app { -webkit-font-smoothing: antialiased; font-size: 14px; }
+.app *, .app *::before, .app *::after { font-family: var(--q-font) !important; text-shadow: none !important; }
+.app code, .app kbd, .app pre, .app .mono, .app .nav-key { font-family: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace !important; }
+.app em, .app i { font-style: normal; }
+.app *:not(.xp-fill):not(.dnum) { box-shadow: none !important; }
+.app::before, .app::after, .app .orb, body::after { display: none !important; }
+
+/* No decoration: the hanging scroll on Home, kanji marks */
+.app .kakejiku, .app .sky, .app .home-jp, .app .jp-mark, .app .office-seal, .app .nav-jp { display: none !important; }
+
+/* ─── Sidebar ───────────────────────────────────────────────────── */
+.app .bottom-nav { background: var(--q-side) !important; border-right: 1px solid var(--q-line) !important; backdrop-filter: none !important; }
+.app .nav-brand, .app .nav-foot { border: 0 !important; background: transparent !important; border-radius: 0 !important; }
+.app .nav-brand { border-bottom: 1px solid var(--q-line) !important; }
+.app .nav-foot { border-top: 1px solid var(--q-line) !important; }
+.app .brand-gem { background: var(--q-ink-0) !important; color: var(--q-bg) !important; border-radius: 7px !important; }
+.app .brand-name { font-size: 14px !important; font-weight: 600 !important; letter-spacing: -0.01em !important; color: var(--q-ink-0) !important; }
+.app .brand-sub { font-size: 12px !important; color: var(--q-ink-3) !important; }
+.app .nav-group { font-size: 11.5px !important; font-weight: 500 !important; color: var(--q-ink-3) !important; text-transform: none !important; letter-spacing: 0 !important; margin: 16px 0 4px !important; }
+.app .nav-btn {
+  min-height: 32px !important; padding: 0 10px !important; gap: 10px !important; border-radius: var(--q-r-sm) !important;
+  border: 0 !important; background: transparent !important; color: var(--q-ink-2) !important;
+  font-size: 13.5px !important; font-weight: 500 !important; transition: background .12s ease, color .12s ease;
+}
+.app .nav-btn:hover { background: var(--q-panel-hi) !important; color: var(--q-ink-0) !important; }
+.app .nav-btn.active { background: var(--q-panel-hi) !important; color: var(--q-ink-0) !important; }
+.app .nav-btn .nav-icon, .app .nav-btn svg { width: 16px !important; height: 16px !important; color: var(--q-ink-3) !important; stroke-width: 1.75 !important; }
+.app .nav-btn.active svg, .app .nav-btn:hover svg { color: var(--q-ink-0) !important; }
+.app .nav-btn .nav-key { opacity: 0 !important; font-size: 11px !important; }
+.app .nav-btn:hover .nav-key { opacity: 0.6 !important; }
+.app .nav-badge { background: var(--q-accent) !important; color: #fff !important; }
+.app .nav-foot b, .app .nav-foot strong { color: var(--q-ink-0) !important; font-weight: 600 !important; }
+
+/* ─── Header, page title, status bar ────────────────────────────── */
+.app .header { background: var(--q-bg) !important; backdrop-filter: none !important; border-bottom: 1px solid var(--q-line) !important; }
+.app .cmdk-btn { background: var(--q-panel) !important; border: 1px solid var(--q-line) !important; border-radius: var(--q-r-sm) !important; color: var(--q-ink-3) !important; }
+.app .briefing-pill { background: transparent !important; border: 1px solid var(--q-line-hi) !important; color: var(--q-ink-1) !important; border-radius: var(--q-r-sm) !important; font-weight: 500 !important; }
+.app .head-new { background: var(--q-accent) !important; color: #fff !important; border: 0 !important; border-radius: var(--q-r-sm) !important; font-weight: 500 !important; }
+.app .head-new svg { color: #fff !important; }
+.app .head-me { border-color: var(--q-line-hi) !important; }
+.app .office-tab { display: flex !important; align-items: baseline !important; padding: 0 0 18px !important; }
+.app .office-titles { display: flex; align-items: baseline; gap: 8px; }
+.app .office-titles .office-drawer, .app .office-drawer { font-size: 13px !important; font-weight: 500 !important; color: var(--q-ink-3) !important; }
+.app .office-titles b, .app .office-tab b { font-size: 20px !important; font-weight: 600 !important; letter-spacing: -0.015em !important; color: var(--q-ink-0) !important; }
+.app .statusbar { background: var(--q-side) !important; border-top: 1px solid var(--q-line) !important; backdrop-filter: none !important; }
+.app .statusbar button, .app .statusbar span { font-size: 12px !important; font-weight: 400 !important; color: var(--q-ink-2) !important; }
+.app .statusbar .hot { color: var(--q-bad) !important; }
+
+/* ─── Panels ────────────────────────────────────────────────────── */
+.app .card, .app .office-body .card, .app .fin-tile, .app .rc.office .rc-sec, .app .rc.office > .rc-fold, .app .rc.office .rc-bar,
+.app .vx-hero, .app .vx-card, .app .vx-room-head {
+  background: var(--q-panel) !important; border: 1px solid var(--q-line) !important;
+  border-radius: var(--q-r) !important; backdrop-filter: none !important;
+}
+.app .card { padding: 16px 18px !important; }
+.app .card:hover, .app .office-body .card:hover { border-color: var(--q-line) !important; }
+.app .card-label, .app .vx-sec-head > span:first-child {
+  font-size: 13px !important; font-weight: 600 !important; color: var(--q-ink-0) !important;
+  letter-spacing: 0 !important; text-transform: none !important;
+}
+.app .card-label::before { display: none !important; }
+
+/* KPI tiles */
+.app :has(> .fin-tile) { gap: 8px !important; }
+.app .fin-tile { padding: 14px 16px !important; }
+.app .fin-tile > span:first-child { font-size: 12.5px !important; font-weight: 500 !important; color: var(--q-ink-2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.app .fin-tile b { font-size: 22px !important; font-weight: 600 !important; letter-spacing: -0.02em !important; color: var(--q-ink-0); font-variant-numeric: tabular-nums; }
+.app .fin-tile .fin-delta { font-size: 12px !important; color: var(--q-ink-3) !important; }
+.app b.good, .app .good { color: var(--q-good) !important; }
+.app b.warn, .app .warn { color: var(--q-warn) !important; }
+.app b.bad, .app .bad { color: var(--q-bad) !important; }
+
+/* Key-value rows */
+.app .fin-kv > div, .app .xp-ledger-row { border: 0 !important; border-bottom: 1px solid var(--q-line) !important; }
+.app .xp-ledger-row { font-size: 13px !important; padding: 8px 2px !important; }
+.app .xp-ledger-row > *:first-child { font-size: 13px !important; font-weight: 500 !important; color: var(--q-ink-0) !important; }
+.app .xp-ledger-row em { color: var(--q-ink-3) !important; font-size: 12px !important; }
+
+/* ─── Controls ──────────────────────────────────────────────────── */
+.app .btn-primary { background: var(--q-accent) !important; color: #fff !important; border: 0 !important; border-radius: var(--q-r-sm) !important; font-weight: 500 !important; filter: none !important; transform: none !important; }
+.app .btn-primary:hover:not(:disabled) { background: var(--q-accent-hi) !important; }
+.app .btn-primary svg { color: #fff !important; }
+.app .btn-ghost { background: transparent !important; border: 1px solid var(--q-line-hi) !important; color: var(--q-ink-1) !important; border-radius: var(--q-r-sm) !important; font-weight: 500 !important; }
+.app .btn-ghost:hover:not(:disabled) { background: var(--q-panel-hi) !important; color: var(--q-ink-0) !important; }
+.app .link-btn { color: var(--q-ink-2) !important; font-weight: 500 !important; }
+.app .link-btn:hover { color: var(--q-ink-0) !important; }
+.app .input, .app input.input, .app select.input, .app textarea.input { background: var(--q-sunk) !important; border: 1px solid var(--q-line-hi) !important; border-radius: var(--q-r-sm) !important; color: var(--q-ink-0) !important; }
+.app .input:focus { border-color: var(--q-accent) !important; outline: none; }
+.app .seg, .app .vt-tabs { background: var(--q-sunk) !important; border: 1px solid var(--q-line) !important; border-radius: var(--q-r-sm) !important; }
+.app .seg button.on { background: var(--q-panel-hi) !important; color: var(--q-ink-0) !important; border-radius: 4px !important; }
+.app .chip, .app .chip.gold { background: transparent !important; border: 1px solid var(--q-line-hi) !important; color: var(--q-ink-1) !important; border-radius: 99px !important; }
+
+/* Progress */
+.app .xp-track { height: 4px !important; background: var(--q-line) !important; border-radius: 99px !important; overflow: hidden; }
+.app .xp-fill { background: var(--q-accent) !important; border-radius: 99px !important; }
+
+/* ─── Home ──────────────────────────────────────────────────────── */
+.app .home-greet { font-size: 24px !important; font-weight: 600 !important; letter-spacing: -0.02em !important; line-height: 1.2 !important; color: var(--q-ink-0) !important; }
+.app .home-date { font-size: 13px !important; color: var(--q-ink-3) !important; }
+.app .home-verdict { font-size: 13.5px !important; font-weight: 400 !important; color: var(--q-ink-2) !important; margin-top: 6px !important; }
+.app .home-stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 !important; margin-top: 16px !important; border: 1px solid var(--q-line); border-radius: var(--q-r); }
+.app .home-stats > div { border: 0 !important; border-right: 1px solid var(--q-line) !important; padding: 12px 14px !important; background: transparent !important; }
+.app .home-stats > div:last-child { border-right: 0 !important; }
+.app .home-stats > div::before, .app .home-stats > div::after { display: none !important; }
+.app .home-stats b, .app .home-stats strong { font-size: 20px !important; font-weight: 600 !important; letter-spacing: -0.02em !important; }
+.app .home-level { display: flex !important; align-items: center; gap: 10px; margin-top: 14px !important; font-size: 13px; }
+.app .home-lv { font-weight: 600 !important; color: var(--q-ink-0) !important; }
+.app .home-rank { color: var(--q-ink-2) !important; font-weight: 500 !important; }
+.app .home-money .goal-hint, .app .goal-hint { font-size: 12.5px !important; line-height: 1.5 !important; color: var(--q-ink-3) !important; }
+.app .home-check:hover { background: var(--q-panel-hi); border-radius: var(--q-r-sm); }
+
+/* ─── Studies ───────────────────────────────────────────────────── */
+.app .cl-row { border-radius: var(--q-r-sm) !important; border: 0 !important; }
+.app .cl-row:hover { background: var(--q-panel-hi) !important; }
+.app .cl-row.on { background: var(--q-panel-hi) !important; }
+.app .cl-row.over { opacity: 0.5; }
+.app .cl-avatar { border-radius: var(--q-r-sm) !important; background: var(--q-sunk) !important; border: 1px solid var(--q-line-hi) !important; color: var(--q-ink-1) !important; }
+.app .cl-owed, .app .cl-done { border: 0 !important; border-radius: 4px !important; font-size: 11.5px !important; font-weight: 500 !important; padding: 2px 6px !important; }
+.app .cl-owed { background: var(--q-bad-soft) !important; color: var(--q-bad) !important; }
+.app .cl-done { margin-left: auto; background: var(--q-good-soft); color: var(--q-good); }
+
+/* ─── Schedule ──────────────────────────────────────────────────── */
+.app .sched-dayhead.today .dnum { background: var(--q-accent) !important; color: #fff !important; }
+.app .cal-event, .app [class*='cal-block'], .app [class*='wk-event'] { border-radius: 4px !important; }
+
+/* ─── Ventures (plan on hold) ───────────────────────────────────── */
+.app .lp-hold { margin-top: 10px; padding: 8px 10px; border-radius: var(--q-r-sm); background: var(--q-warn-soft); color: var(--q-ink-1); font-size: 12.5px; }
+.app .lp-hold .link-btn { margin-left: 6px; color: var(--q-ink-0) !important; }
+.app .lp-hold-row { margin-top: 8px; font-size: 12.5px; }
+
+/* ─── Alerts ────────────────────────────────────────────────────── */
+.app .sys-alerts > div { background: var(--q-panel-hi) !important; border: 1px solid var(--q-line-hi) !important; border-radius: var(--q-r) !important; }
+
+/* Scrollbars */
+.app ::-webkit-scrollbar { width: 10px; height: 10px; }
+.app ::-webkit-scrollbar-thumb { background: #26262C; border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+.app ::-webkit-scrollbar-track { background: transparent; }
+
+/* ─── Pass 2: remove the last decoration ────────────────────────── */
+/* "Live" mode's animated stripes and rocking tickets */
+.live-on .app .xp-fill, .live-on .app .fin-bar-fill, .live-on .app .goal-fill, .app .xp-fill, .app .fin-bar-fill, .app .goal-fill {
+  background-image: none !important; background-color: var(--q-accent) !important; animation: none !important;
+}
+.live-on .app .lp-day.today { animation: none !important; }
+/* Home: the walk card is text, not a picture; the greeting card sizes to its content */
+.app .wh-tree { display: none !important; }
+.app .wh-verse { font-style: normal !important; font-size: 15px !important; font-weight: 500 !important; line-height: 1.5 !important; color: var(--q-ink-0) !important; }
+.app .wh-kicker { color: var(--q-ink-2) !important; font-size: 12.5px !important; font-weight: 500 !important; }
+.app .card.home-hero, .app .home-hero { min-height: 0 !important; justify-content: flex-start !important; padding: 18px 20px !important; background: var(--q-panel) !important; border: 1px solid var(--q-line) !important; }
+.app .nav-foot em, .app .nav-foot i, .app .nav-foot span { color: var(--q-ink-2) !important; font-weight: 500 !important; }
+/* Course header */
+.app .cl-name { font-size: 20px !important; font-weight: 600 !important; letter-spacing: -0.015em !important; color: var(--q-ink-0) !important; }
+.app .walk-home { margin-bottom: 16px !important; }
+.app .nav-foot *:not(b):not(strong):not(.xp-fill):not(.xp-track) { color: var(--q-ink-2) !important; font-style: normal !important; }
+.app .home-rank { font-style: normal !important; }
