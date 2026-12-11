@@ -358,8 +358,10 @@ function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], ti
     strictDays.forEach(d => { if (d >= made && !checked.has(`${d}|${v.id}`)) vm += 10; });
   });
   const moves = ventureItems.filter(i => i.kind === 'move');
+  const held = new Set(ventures.filter(v => v.planOnHold).map(v => v.id));
   moves.forEach(m => {
     if (!m.due || m.due < from) return;
+    if (!m.done && held.has(m.ventureId)) return;   // plan on hold: open moves don't fall due
     if (!m.done && m.due < todayStr) vm += 10;
     else if (m.done && m.doneAt && m.doneAt > m.due) vm += 5;
   });
@@ -2096,7 +2098,7 @@ function App() {
         const out = [], days = d => Math.round((parseLocal(d) - parseLocal(todayStr)) / 864e5), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
         liveSprintBlocks(courses, schedule, timers).forEach(({ b, got, need }) => out.push({ t: `Mandated study now: ${b.title} · ${Math.round(got / 60)} of ${Math.round(need / 60)} min on the timer`, tab: 'studies', lv: 'hot' }));
         if (ordersWaiting > 0) out.push({ t: `${ordersWaiting} Runner order${ordersWaiting === 1 ? ' needs' : 's need'} you: open Orders`, tab: 'orders', lv: 'hot' });
-        ventures.filter(v => v.launchDate && v.stage !== 'Paused').forEach(v => {
+        ventures.filter(v => v.launchDate && v.stage !== 'Paused' && !v.planOnHold).forEach(v => {
           const n = days(v.launchDate);
           if (n >= 0) out.push({ t: n === 0 ? `${v.name} opens today` : `${v.name} opens in ${pl(n, 'day')}`, tab: 'ventures', lv: n <= 3 ? 'hot' : '' });
           const steps = ventureItems.filter(i => i.ventureId === v.id && i.kind === 'move' && i.phase === 'launch' && i.due && !i.done);
@@ -2154,7 +2156,7 @@ function App() {
         {tab==='pipeline' && <SalesBar tab={salesTab} onTab={setSalesTab} leads={leads} queue={queue} settings={settings} todayStr={todayStr} finder={JAXON_ON}/>}
         {tab==='pipeline' && salesTab==='today' && <Outreach onOpenDeal={id => { setDealOpen(id); setSalesTab('deals'); }} leads={leads} queue={queue} settings={settings} todayStr={todayStr} onAddLead={d => add('leads', d)} onUpdateLead={(id, d) => update('leads', id, d)} onQueueUpdate={(id, d) => update('jaxon_queue', id, d)}/>}
         {/* The shelf of section folders that repeated the sidebar was removed on 30 Nov 2026. */}
-        {tab==='dashboard' && <Dashboard invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} onToggleBlock={toggleBlock} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused').map(v => {
+        {tab==='dashboard' && <Dashboard invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} onToggleBlock={toggleBlock} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused' && !v.planOnHold).map(v => {
           const steps = ventureItems.filter(i => i.ventureId === v.id && i.kind === 'move' && i.phase === 'launch' && i.due && !i.done);
           return { name: v.name, daysLeft: Math.round((parseLocal(v.launchDate) - parseLocal(todayStr)) / 864e5), today: steps.filter(x => x.due === todayStr).length, late: steps.filter(x => x.due < todayStr).length };
         })} venturesUnchecked={ventures.filter(v => v.stage !== 'Paused' && !ventureChecks.some(c => c.date === todayStr && (!c.ventureId || c.ventureId === v.id))).map(v => v.name)} courses={courses} balance={balanceDoc?.targets} onSetBalance={setBalance}/>}
@@ -7423,7 +7425,8 @@ function ventureHealth(v, d, { services, items, todayStr, rounds = {} }) {
   const days = date => Math.round((parseLocal(date) - parseLocal(todayStr)) / 864e5);
   const s1 = n => (n === 1 ? '' : 's');
 
-  if (v.dir && o && !o.ok) add('danger', `Project folder problem: ${o.error}.`);
+  const macPathHere = DESKTOP?.platform === 'win32' && /^\/Users\//.test(v.dir || '');
+  if (v.dir && o && !o.ok && !macPathHere) add('danger', `Project folder problem: ${o.error}.`);
   if (o?.ok) {
     const missing = o.secrets.filter(s => !s.set);
     if (missing.length) add('danger', `${missing.length} key${missing.length === 1 ? ' is' : 's are'} empty: ${missing.map(s => s.key).join(', ')}.`);
@@ -7460,9 +7463,9 @@ function ventureHealth(v, d, { services, items, todayStr, rounds = {} }) {
 
   // The plan and the bills
   const moves = items.filter(i => i.kind === 'move' && !i.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || byCreated(a, b));
-  const overdue = moves.filter(m => m.due && m.due < todayStr);
+  const overdue = v.planOnHold ? [] : moves.filter(m => m.due && m.due < todayStr);
   if (overdue.length) add('danger', `${overdue.length} move${s1(overdue.length)} past ${overdue.length === 1 ? 'its' : 'their'} date: ${overdue.slice(0, 3).map(m => m.title).join(', ')}${overdue.length > 3 ? '…' : ''}.`);
-  moves.filter(m => m.due === todayStr).forEach(m => add('warn', `Due today: ${m.title}.`));
+  if (!v.planOnHold) moves.filter(m => m.due === todayStr).forEach(m => add('warn', `Due today: ${m.title}.`));
   // Websites: the address must not lapse, and the site must answer
   const w = o?.ok ? o.site : null;
   if (w?.expires) {
@@ -7595,7 +7598,7 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
   if (current) return (
     <div className="section venture">
       {switcher}
-      <VentureRoom key={current.id} v={current} hex={hex(current)} d={data[current.id]} h={health[current.id]} reload={() => loadOne(current)}
+      <VentureRoom key={current.id} onHold={on => onSaveVenture({ id: current.id, planOnHold: on })} v={current} hex={hex(current)} d={data[current.id]} h={health[current.id]} reload={() => loadOne(current)}
         services={of(services, current)} items={of(items, current)} checks={of(checks, current)} checkedToday={checkedToday(current)} todayStr={todayStr}
         onEdit={() => setForm(current)}
         client={leads.find(l => l.id === current.clientId) || null} onNav={onNav}
@@ -7631,7 +7634,7 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
     const m = data[v.id]?.money; if (!m?.ok || !health[v.id].hasOrders) return null;
     return Array.from({ length: 14 }, (_, i) => { const day = addDays(todayStr, i - 13); return m.orders.filter(x => dayKey(x.createdAt) === day && x.status === 'delivered').length; });
   };
-  const overdueNow = coming.filter(c => c.date < todayStr), upcoming = coming.filter(c => c.date >= todayStr);
+  const overdueNow = coming.filter(c => c.date < todayStr && !(c.v.planOnHold && c.kind === 'Move')), upcoming = coming.filter(c => c.date >= todayStr);
   const markChecked = v => onSaveCheck({ date: todayStr, ventureId: v.id, venture: v.name, issues: health[v.id].issues.length, orders: health[v.id].today ? health[v.id].today.placed : null, platform: health[v.id].today ? health[v.id].today.platform : null });
 
   return (
@@ -7705,7 +7708,7 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
                 ) : null}
 
                 <div className={`vx-issue ${top ? top.lv : 'good'}`}>{d?.loading ? 'Reading the project…' : top ? top.t : (h.findings[0]?.t || 'Nothing needs you here.')}</div>
-                {next && <div className="vx-next"><span>Next move</span>{next.title}{next.due ? <em className={next.due < todayStr ? 'bad' : ''}> · {next.due < todayStr ? `${Math.round((parseLocal(todayStr) - parseLocal(next.due)) / 864e5)}d late` : fmtDate(next.due, { month: 'short', day: 'numeric' })}</em> : null}</div>}
+                {next && <div className="vx-next"><span>Next move</span>{next.title}{next.due ? <em className={next.due < todayStr && !v.planOnHold ? 'bad' : ''}> · {v.planOnHold && next.due < todayStr ? 'on hold' : next.due < todayStr ? `${Math.round((parseLocal(todayStr) - parseLocal(next.due)) / 864e5)}d late` : fmtDate(next.due, { month: 'short', day: 'numeric' })}</em> : null}</div>}
 
                 <div className="vx-foot">
                   {checkedToday(v)
@@ -7740,10 +7743,10 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
             {coming.length === 0 ? <div className="agenda-empty small">No dated moves or bills coming up.</div> : pageOf(coming, comingPager(coming.length)).map((c, i) => {
               const n = Math.round((parseLocal(c.date) - parseLocal(todayStr)) / 864e5);
               return (
-                <div key={i} className={`vx-when ${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}`}>
+                <div key={i} className={`vx-when ${c.v.planOnHold && c.kind === 'Move' ? '' : n < 0 ? 'late' : n <= 3 ? 'soon' : ''}`}>
                   <div className="vx-date"><b>{fmtDate(c.date, { day: 'numeric' })}</b><span>{fmtDate(c.date, { month: 'short' })}</span></div>
                   <div className="vx-what"><div>{c.text}</div><em><i style={{ '--c': hex(c.v) }}/>{c.v.name} · {c.kind}</em></div>
-                  <span className="vx-due">{n < 0 ? `${-n}d late` : n === 0 ? 'today' : `in ${n}d`}</span>
+                  <span className="vx-due">{c.v.planOnHold && c.kind === 'Move' ? 'on hold' : n < 0 ? `${-n}d late` : n === 0 ? 'today' : `in ${n}d`}</span>
                 </div>
               );
             })}
@@ -7826,7 +7829,7 @@ function SiteTech({ domain, site }) {
   </>);
 }
 
-function VentureRoom({ v, hex, d, h, reload, client = null, onNav, ledger = [], onAddFinance, onDeleteFinance, focusSec = 0, rounds = {}, onToggleRound, bills = [], onAddBill, services, items, checks, checkedToday, todayStr, onEdit, onSaveService, onDeleteService, onSaveCheck, onSaveItem, onDeleteItem, onRoutineTick }) {
+function VentureRoom({ onHold, v, hex, d, h, reload, client = null, onNav, ledger = [], onAddFinance, onDeleteFinance, focusSec = 0, rounds = {}, onToggleRound, bills = [], onAddBill, services, items, checks, checkedToday, todayStr, onEdit, onSaveService, onDeleteService, onSaveCheck, onSaveItem, onDeleteItem, onRoutineTick }) {
   const api = DESKTOP.venture;
   const { confirm, ConfirmUI } = useConfirm();
   const o = d?.o, money = d?.money, loading = !!d?.loading;
@@ -7941,7 +7944,7 @@ function VentureRoom({ v, hex, d, h, reload, client = null, onNav, ledger = [], 
           {(m.note || m.sentOn === todayStr) && <div className="tk-note">{m.sentOn === todayStr ? 'Planned for today' : ''}{m.note && m.sentOn === todayStr ? ' · ' : ''}{m.note}</div>}
         </div>
         {m.done && <span className="tk-xp">+{XP_PER_MOVE}</span>}
-        {!m.done && n !== null && <span className={`tk-due ${n <= 3 ? 'soon' : ''}`}>{n < 0 ? `${-n}d late` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `${n} days`}</span>}
+        {!m.done && n !== null && <span className={`tk-due ${n <= 3 && !v.planOnHold ? 'soon' : ''}`}>{v.planOnHold ? 'on hold' : n < 0 ? `${-n}d late` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `${n} days`}</span>}
         {!m.done && m.sentOn !== todayStr && <button className="btn-ghost tk-carry" onClick={() => toTasks(m)}>Do today</button>}
         <button className="icon-btn" onClick={() => setItemForm({ ...m })}><Icons.edit size={12}/></button>
       </div>
@@ -8032,7 +8035,9 @@ function VentureRoom({ v, hex, d, h, reload, client = null, onNav, ledger = [], 
               ))}
             </div>
             <div className="xp-track"><div className="xp-fill" style={{ width: `${planPct}%` }}/></div>
-            {plan.late.length > 0 && <div className="lp-warn">{plan.late.length} step{plan.late.length === 1 ? '' : 's'} behind. The date doesn't move, so today's list just got longer.</div>}
+            {v.planOnHold ? <div className="lp-hold">On hold. Open moves don't fall due or cost XP until you resume. <button className="link-btn" onClick={() => onHold?.(false)}>Resume the plan</button></div>
+              : <div className="lp-hold-row"><button className="link-btn" onClick={() => onHold?.(true)}>Put the plan on hold</button></div>}
+            {!v.planOnHold && plan.late.length > 0 && <div className="lp-warn">{plan.late.length} step{plan.late.length === 1 ? '' : 's'} behind. The date doesn't move, so today's list just got longer.</div>}
           </div>
         </div>
 

@@ -47,7 +47,8 @@ html body, .app { background: var(--st-bg) !important; color: var(--st-ink-1); f
 .app { -webkit-font-smoothing: antialiased; }
 
 /* No script or serif faces anywhere: one family, weight does the work */
-.app *, .app *::before, .app *::after { font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif; }
+.app *, .app *::before, .app *::after { font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif !important; }
+.app em, .app i { font-style: normal; }
 .app code, .app kbd, .app pre, .app .mono { font-family: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace !important; }
 .app .home-verdict, .app .goal-hint, .app .agenda-empty, .app [class*='-empty'] em { font-style: normal !important; }
 
@@ -160,3 +161,8 @@ html body, .app { background: var(--st-bg) !important; color: var(--st-ink-1); f
 .app .nav-foot { border: 0 !important; border-top: 1px solid var(--st-line) !important; border-radius: 0 !important; background: transparent !important; }
 .app .fin-kv > div { border: 0 !important; border-bottom: 1px solid var(--st-line) !important; }
 .app .xp-ledger-row { border: 0 !important; border-bottom: 1px solid var(--st-line) !important; }
+
+/* Launch plan on hold (Ventures) */
+.app .lp-hold { margin-top: 10px; padding: 10px 12px; border-radius: var(--st-r-sm); background: var(--st-warn-soft); color: var(--st-ink-1); font-size: 13px; }
+.app .lp-hold .link-btn { margin-left: 6px; }
+.app .lp-hold-row { margin-top: 8px; font-size: 12.5px; }
