@@ -12,6 +12,7 @@ import { PARTS } from './runnerParts';
 import { Walk, WalkHome } from './WalkSection';
 import { VERSES, walkXP } from './walkRules';
 import Outreach, { SalesBar, outreachCfg, outreachXP, sentOn } from './Outreach';
+import PriorityQueue, { buildQueue } from './PriorityQueue';
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut,
@@ -2158,7 +2159,7 @@ function App() {
         {tab==='pipeline' && <SalesBar tab={salesTab} onTab={setSalesTab} leads={leads} queue={queue} settings={settings} todayStr={todayStr} finder={JAXON_ON}/>}
         {tab==='pipeline' && salesTab==='today' && <Outreach onOpenDeal={id => { setDealOpen(id); setSalesTab('deals'); }} leads={leads} queue={queue} settings={settings} todayStr={todayStr} onAddLead={d => add('leads', d)} onUpdateLead={(id, d) => update('leads', id, d)} onQueueUpdate={(id, d) => update('jaxon_queue', id, d)}/>}
         {/* The shelf of section folders that repeated the sidebar was removed on 30 Nov 2026. */}
-        {tab==='dashboard' && <Dashboard invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} onToggleBlock={toggleBlock} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused' && !v.planOnHold).map(v => {
+        {tab==='dashboard' && <Dashboard courses={courses} invoices={invoices} lastBackup={lastBackup} onBackup={backupData} debts={debts} ledger={ledger} freshSince={freshDoc?.since || ''} onFreshStart={freshStart} leads={leads} habits={habits} finances={finances} todos={todos} schedule={schedule} onToggleBlock={toggleBlock} goals={goals} timers={timers} journal={journal} todayStr={todayStr} xp={xp} level={level} progress={progress} xpInLevel={xpInLevel} onToggleHabit={toggleHabit} onToggleTodo={toggleTodo} onAddTodo={d=>add('todos',{...d,doneOn:{},addedDate:todayStr})} onSaveJournal={saveJournal} onNav={setTab} onStartTimer={startTimer} launchToday={ventures.filter(v => v.launchDate && v.stage !== 'Paused' && !v.planOnHold).map(v => {
           const steps = ventureItems.filter(i => i.ventureId === v.id && i.kind === 'move' && i.phase === 'launch' && i.due && !i.done);
           return { name: v.name, daysLeft: Math.round((parseLocal(v.launchDate) - parseLocal(todayStr)) / 864e5), today: steps.filter(x => x.due === todayStr).length, late: steps.filter(x => x.due < todayStr).length };
         })} venturesUnchecked={ventures.filter(v => v.stage !== 'Paused' && !ventureChecks.some(c => c.date === todayStr && (!c.ventureId || c.ventureId === v.id))).map(v => v.name)} courses={courses} balance={balanceDoc?.targets} onSetBalance={setBalance}/>}
@@ -2548,6 +2549,10 @@ function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, on
   moves.sort((a, b) => order[a.lv] - order[b.lv]);
   const dangerCount = moves.filter(m => m.lv === 'danger').length;
 
+  // ── Do next: one ranked queue of what to work on, top item first ────────
+  const queueItems = buildQueue({ todos, blocks, courses, leads, habitsLeft, todayStr, nowMin, hour, freshSince,
+    overdueInvoices: invoices.map(inv => ({ inv, st: invoiceState(inv, finances, todayStr) })).filter(x => x.st.id === 'overdue') });
+
   const verdict = dangerCount >= 3 ? 'A lot needs you today. Start at the top.'
     : dangerCount ? 'Handle the red items first. Everything else can wait.'
     : moves.length ? 'On track. Keep the streak going.' : 'All clear. Use the time to find new clients.';
@@ -2598,24 +2603,7 @@ function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, on
         {safeLeft > 0 && <div className="goal-hint" style={{ marginTop:'0.5rem' }}>{J(safeLeft)} left this month before you dip under your minimum.</div>}
       </div>
 
-      <div className="card home-moves span-8">
-        <div className="row-between" style={{ marginBottom:'0.6rem' }}>
-          <span className="card-label" style={{ margin:0 }}>Next moves</span>
-          <span className="fin-delta">{`${moves.length} item${moves.length === 1 ? '' : 's'}`}</span>
-        </div>
-        {moves.length === 0 ? <div className="agenda-empty small">Nothing urgent. Go find the next client.</div> : (
-          <ul className="moves">
-            {moves.slice(0, 8).map((m, i) => (
-              <li key={i} className={`move ${m.lv}`}>
-                <span className="move-dot"/>
-                <span className="move-text">{m.text}</span>
-                {m.cta && <button className="btn-ghost move-cta" onClick={m.act}>{m.cta}</button>}
-              </li>
-            ))}
-            {moves.length > 8 && <li className="move info"><span className="move-dot"/><span className="move-text">+{moves.length - 8} more</span></li>}
-          </ul>
-        )}
-      </div>
+      <PriorityQueue className="span-8" items={queueItems} todayStr={todayStr} onDoneTodo={onToggleTodo} onTickBlock={onToggleBlock} onNav={onNav}/>
 
       <div className="card span-4">
         <div className="row-between" style={{ marginBottom:'0.6rem' }}>
@@ -2640,6 +2628,25 @@ function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, on
               );
             })}
           </div>
+        )}
+      </div>
+
+      <div className="card home-moves" style={{ gridColumn: '1 / -1' }}>
+        <div className="row-between" style={{ marginBottom:'0.6rem' }}>
+          <span className="card-label" style={{ margin:0 }}>Next moves</span>
+          <span className="fin-delta">{`${moves.length} item${moves.length === 1 ? '' : 's'}`}</span>
+        </div>
+        {moves.length === 0 ? <div className="agenda-empty small">Nothing urgent. Go find the next client.</div> : (
+          <ul className="moves">
+            {moves.slice(0, 8).map((m, i) => (
+              <li key={i} className={`move ${m.lv}`}>
+                <span className="move-dot"/>
+                <span className="move-text">{m.text}</span>
+                {m.cta && <button className="btn-ghost move-cta" onClick={m.act}>{m.cta}</button>}
+              </li>
+            ))}
+            {moves.length > 8 && <li className="move info"><span className="move-dot"/><span className="move-text">+{moves.length - 8} more</span></li>}
+          </ul>
         )}
       </div>
 

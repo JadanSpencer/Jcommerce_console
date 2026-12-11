@@ -203,3 +203,23 @@ html body, .app { background: var(--q-bg) !important; color: var(--q-ink-1); }
 .app .walk-home { margin-bottom: 16px !important; }
 .app .nav-foot *:not(b):not(strong):not(.xp-fill):not(.xp-track) { color: var(--q-ink-2) !important; font-style: normal !important; }
 .app .home-rank { font-style: normal !important; }
+
+/* ── Do next: the priority queue on Home ─────────────────────────────── */
+.app .pq { display: flex; flex-direction: column; gap: 0.75rem; }
+.app .pq-top { background: var(--q-panel-hi); border: 1px solid var(--q-line-hi); border-radius: var(--q-r); padding: 0.9rem 1rem; display: grid; gap: 0.35rem; }
+.app .pq-now { justify-self: start; font-size: 11px; font-weight: 600; color: var(--q-accent-hi); background: var(--q-accent-soft); border-radius: 999px; padding: 0.1rem 0.55rem; }
+.app .pq-title { font-size: 17px; font-weight: 600; color: var(--q-ink-0); line-height: 1.35; }
+.app .pq-why { font-size: 12.5px; color: var(--q-ink-2); }
+.app .pq-actions { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem; flex-wrap: wrap; }
+.app .pq-actions .btn-primary, .app .pq-actions .btn-ghost { font-size: 12.5px; padding: 0.4rem 0.9rem; }
+.app .pq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.app .pq-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.5rem 0; border-bottom: 1px solid var(--q-line); }
+.app .pq-list li:last-child { border-bottom: 0; }
+.app .pq-n { font-size: 12px; color: var(--q-ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+.app .pq-main { display: flex; flex-direction: column; min-width: 0; }
+.app .pq-t { font-size: 13.5px; color: var(--q-ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .pq-w { font-size: 11.5px; color: var(--q-ink-3); }
+.app .pq-b { display: flex; gap: 0.6rem; }
+.app .pq-b .link-btn { font-size: 12px; }
+.app .pq-later .pq-t { color: var(--q-ink-3); }
+.app .pq-more { align-self: flex-start; font-size: 12px; }
