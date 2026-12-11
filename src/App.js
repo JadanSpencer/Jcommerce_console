@@ -387,11 +387,11 @@ const calcXP = data => xpLedger(data).reduce((t, r) => t + r.net, 0) - (Number(d
 //   steps      reached by finishing a list of steps
 //   number     a figure to hit; some track themselves from real data
 const GOAL_AREAS = [
-  { id:'Business', hex:'#e63946' },
-  { id:'Money',    hex:'#e6c47c' },
-  { id:'School',   hex:'#ff9a4a' },
-  { id:'Health',   hex:'#3ab88e' },
-  { id:'Personal', hex:'#b89f8b' },
+  { id:'Business', hex:'#F28B6B' },
+  { id:'Money',    hex:'#F2B84B' },
+  { id:'School',   hex:'#7C8CFF' },
+  { id:'Health',   hex:'#3DD68C' },
+  { id:'Personal', hex:'#C29BF5' },
 ];
 const GOAL_AREA_HEX = Object.fromEntries(GOAL_AREAS.map(a => [a.id, a.hex]));
 const GOAL_KINDS = [
@@ -1148,7 +1148,7 @@ function Particles({ palette }) {
 // across all of them, and red/green keep meaning bad/good everywhere.
 // Since 30 Nov 2026 one calm theme for every section (owner: a professional dashboard,
 // not a colour per page, and no reddish brown): a blue accent on near-neutral graphite.
-const PRO_HUE = [217, 72];
+const PRO_HUE = [232, 100]; // studio periwinkle (theme-studio.css)
 const SECTION_HUES = Object.fromEntries(['dashboard', 'orders', 'walk', 'pipeline', 'habits', 'todos', 'focus', 'studies', 'schedule', 'finance', 'goals', 'jaxon', 'clients', 'ventures'].map(id => [id, PRO_HUE]));
 const hslToRgb = (h, sat, l) => {
   const s1 = sat / 100, l1 = l / 100, k = n => (n + h / 30) % 12, a = s1 * Math.min(l1, 1 - l1);
@@ -2162,15 +2162,15 @@ function App() {
           onAddTask={d => add('todos', { addedDate: todayStr, ...d, doneOn: {} })}
           onAdd={d=>add('leads',d)} onUpdate={(id,d)=>update('leads',id,d)} onDelete={removeLead} onAddFinance={addFinance} onLogPayment={logPayment} onUpdatePayment={updateLinkedPayment}/>}
         {tab==='habits'   && <Habits habits={habits} weekDates={weekDates} todayStr={todayStr} onAdd={d=>add('habits',{...d,completions:{}})} onUpdate={(id,d)=>update('habits',id,d)} onDelete={id=>remove('habits',id)} onToggle={toggleHabit}/>}
-        {tab==='focus'    && <Focus ventures={ventures} timers={timers} todayStr={todayStr} onAdd={d=>add('timers',d)} onUpdate={(id,d)=>update('timers',id,d)} onDelete={id=>remove('timers',id)} onStart={startTimer} onPause={pauseTimer} courses={courses}/>}
-        {tab==='studies'  && <Studies todos={todos} onToggleTodo={toggleTodo} onAddTask={d => add('todos', { addedDate: todayStr, ...d, doneOn: {} })} courses={courses} timers={timers} schedule={schedule} todayStr={todayStr} balance={balanceDoc?.targets} onSetBalance={setBalance}
+        {tab==='focus'    && <Focus freshSince={freshDoc?.since || ''} ventures={ventures} timers={timers} todayStr={todayStr} onAdd={d=>add('timers',d)} onUpdate={(id,d)=>update('timers',id,d)} onDelete={id=>remove('timers',id)} onStart={startTimer} onPause={pauseTimer} courses={courses}/>}
+        {tab==='studies'  && <Studies freshSince={freshDoc?.since || ''} todos={todos} onToggleTodo={toggleTodo} onAddTask={d => add('todos', { addedDate: todayStr, ...d, doneOn: {} })} courses={courses} timers={timers} schedule={schedule} todayStr={todayStr} balance={balanceDoc?.targets} onSetBalance={setBalance}
           onAdd={d=>add('courses',d)} onUpdate={(id,d)=>update('courses',id,d)} onDelete={removeCourse}
           onAddTimer={d=>add('timers',d)} onStartTimer={startTimer} onPauseTimer={pauseTimer}
           onAddBlock={d=>add('schedule',d)} onDeleteBlock={id=>remove('schedule',id)}/>}
         {tab==='todos'    && <Todos todos={todos} todayStr={todayStr} onAdd={d=>add('todos',{addedDate:todayStr,...d,doneOn:{}})} onUpdate={(id,d)=>update('todos',id,d)} onDelete={id=>remove('todos',id)} onToggle={toggleTodo}/>}
         {tab==='schedule' && <Schedule schedule={schedule} onToggleBlock={toggleBlock} onAdd={d=>add('schedule',d)} onUpdate={(id,d)=>update('schedule',id,d)} onDelete={id=>remove('schedule',id)}/>}
         {tab==='finance'  && <Finance ventures={ventures} debts={debts} onSaveDebt={d => { const { id, createdAt, ...data } = d; return id ? update('debts', id, data) : add('debts', data); }} onDeleteDebt={id => remove('debts', id)} finances={finances} leads={leads} budgets={budgets} level={level} onAdd={addFinance} onStartOver={startFinancesOver} invoices={invoices} invoiceApi={invoiceApi} onUpdate={(id,d)=>update('finances',id,d)} onDelete={id=>remove('finances',id)} onSetBudget={setBudget}/>}
-        {tab==='goals'    && <Goals goals={goals} finances={finances} leads={leads} timers={timers} todayStr={todayStr} onAdd={d=>add('goals',d)} onUpdate={(id,d)=>update('goals',id,d)} onDelete={id=>remove('goals',id)}/>}
+        {tab==='goals'    && <Goals freshSince={freshDoc?.since || ''} goals={goals} finances={finances} leads={leads} timers={timers} todayStr={todayStr} onAdd={d=>add('goals',d)} onUpdate={(id,d)=>update('goals',id,d)} onDelete={id=>remove('goals',id)}/>}
         {JAXON_ON && tab==='pipeline' && salesTab==='finder' && <JaxonDashboard leadSearches={leadSearches} queue={queue} logs={logs} briefings={briefings} todayStr={todayStr} onApprove={id=>update('jaxon_queue',id,{status:'approved'})} onReject={id=>update('jaxon_queue',id,{status:'rejected'})}/>}
         {tab==='ventures' && <Ventures rounds={serviceRounds.filter(r => r.date === todayStr)}
           onToggleRound={(ventureId, serviceId) => {
@@ -3701,7 +3701,7 @@ function FocusPill({ timers, onOpen }) {
   );
 }
 
-function Focus({ ventures = [], timers, courses = [], todayStr, onAdd, onUpdate, onDelete, onStart, onPause }) {
+function Focus({ freshSince = '', ventures = [], timers, courses = [], todayStr, onAdd, onUpdate, onDelete, onStart, onPause }) {
   const { confirm, ConfirmUI } = useConfirm();
   const [filter, setFilter] = useState('active');
   const [form, setForm] = useState(null);
@@ -3710,7 +3710,8 @@ function Focus({ ventures = [], timers, courses = [], todayStr, onAdd, onUpdate,
   useEffect(() => { if (!anyRunning) return; const iv = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(iv); }, [anyRunning]);
 
   const now = Date.now();
-  const withState = timers.map(t => ({ t, st: timerStatus(t, todayStr) }));
+  const missedOn = t => (t.failedAt || '').slice(0, 10) || t.deadline || '';
+  const withState = timers.map(t => ({ t, st: timerStatus(t, todayStr) })).filter(x => x.st !== 'failed' || !freshSince || missedOn(x.t) >= freshSince);
   const counts = { active: 0, done: 0, failed: 0 };
   withState.forEach(x => { counts[x.st]++; });
   const shown = withState
@@ -3961,7 +3962,7 @@ function studyPenalty(courses, timers, todos, todayStr, since = '') {
   });
   return m;
 }
-const COURSE_HEX = ['#e6c47c', '#ff9a4a', '#e63946', '#3ab88e', '#7fb4ff', '#c58bd6'];
+const COURSE_HEX = ['#7C8CFF', '#3DC9B0', '#F28B6B', '#C29BF5', '#F2B84B', '#5AB8F5'];
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const leavesOf = nodes => (nodes || []).flatMap(n => (n.children?.length ? leavesOf(n.children) : [n]));
 const nodeDone = n => (n.children?.length ? n.children.every(nodeDone) : !!n.done);
@@ -4023,7 +4024,7 @@ const studyXP = (courses, timers, todayStr) => courses.reduce((s, c) => s + cour
 
 // ── Work / School / Life: where this week's hours actually went ─────────────
 const BALANCE_DEFAULT = { School: 25, Work: 20, Life: 10 };
-const BALANCE_HEX = { School: '#e6c47c', Work: '#e63946', Life: '#3ab88e' };
+const BALANCE_HEX = { School: '#7C8CFF', Work: '#F28B6B', Life: '#3DC9B0' };
 function weekBalance(schedule, timers, todayStr) {
   const monday = mondayOf(todayStr), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   const out = { School: { planned: 0, done: 0 }, Work: { planned: 0, done: 0 }, Life: { planned: 0, done: 0 } };
@@ -4092,7 +4093,7 @@ function BalanceCard({ schedule, timers, todayStr, targets, onSetTargets }) {
   );
 }
 
-function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedule, todayStr, balance, onSetBalance, onAdd, onUpdate, onDelete, onAddTimer, onStartTimer, onPauseTimer, onAddBlock, onDeleteBlock }) {
+function Studies({ freshSince = '', todos = [], onToggleTodo, onAddTask, courses, timers, schedule, todayStr, balance, onSetBalance, onAdd, onUpdate, onDelete, onAddTimer, onStartTimer, onPauseTimer, onAddBlock, onDeleteBlock }) {
   const { confirm, ConfirmUI } = useConfirm();
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null);
@@ -4106,8 +4107,9 @@ function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedul
   useEffect(() => { if (!anyRunning) return; const iv = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(iv); }, [anyRunning]);
 
   const stats = Object.fromEntries(courses.map(c => [c.id, courseStats(c, timers, todayStr)]));
-  const list = [...courses].sort((a, b) => (a.examDate || '9999').localeCompare(b.examDate || '9999') || (a.code || '').localeCompare(b.code || ''));
-  const course = courses.find(c => c.id === sel) || list[0] || null;
+  const over = c => !!c.examDate && c.examDate < todayStr;
+  const list = [...courses].sort((a, b) => (over(a) - over(b)) || (a.examDate || '9999').localeCompare(b.examDate || '9999') || (a.code || '').localeCompare(b.code || ''));
+  const course = courses.find(c => c.id === sel) || list.find(c => !over(c)) || list[0] || null;
   const st = course ? stats[course.id] : null;
   const hex = c => c.color || COURSE_HEX[Math.max(0, courses.indexOf(c)) % COURSE_HEX.length];
 
@@ -4119,7 +4121,8 @@ function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedul
   const thisMonday = mondayOf(todayStr);
   const work = todos.filter(t => !t.movedTo || taskDone(t)).map(t => ({ t, c: courseOfTask(t, courses), kind: courseworkKind(t), done: taskDone(t) })).filter(x => x.c);
   const workOf = id => work.filter(x => x.c.id === id);
-  const missed = work.filter(x => !x.done && x.t.addedDate < todayStr && x.kind !== 'study');
+  // A fresh start clears what was missed before it: only coursework from that day on can be missed
+  const missed = work.filter(x => !x.done && x.t.addedDate < todayStr && x.t.addedDate >= freshSince && x.kind !== 'study');
   const dueWeek = work.filter(x => !x.done && x.t.addedDate >= todayStr && x.t.addedDate <= addDays(todayStr, 6));
   const nextDeadline = work.filter(x => !x.done && x.kind === 'assessment' && x.t.addedDate >= todayStr).sort((a, b) => a.t.addedDate.localeCompare(b.t.addedDate))[0];
   const weekOf = c => weekStudySec(c, timers, thisMonday);
@@ -4214,13 +4217,13 @@ function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedul
           {list.length === 0 ? <div className="agenda-empty small">No courses yet. <button className="link-btn" onClick={() => setForm({})}>Add one</button></div> : list.map(c => {
             const s = stats[c.id];
             return (
-              <button key={c.id} className={`cl-row ${course?.id === c.id ? 'on' : ''}`} style={{ '--c': hex(c) }} onClick={() => { setSel(c.id); setEditing(false); }}>
+              <button key={c.id} className={`cl-row ${course?.id === c.id ? 'on' : ''} ${over(c) ? 'over' : ''}`} style={{ '--c': hex(c) }} onClick={() => { setSel(c.id); setEditing(false); }}>
                 <span className="cl-avatar" style={{ fontSize: 11, fontFamily: 'var(--fm)' }}>{Math.round(s.pct * 100)}%</span>
                 <span className="cl-row-main">
                   <span className="cl-row-name">{c.code}</span>
                   <span className="cl-row-meta">{s.done}/{s.total} topics · {fmtHM(weekOf(c))} of {fmtHM(weeklyTargetSec(c))} this week</span>
                 </span>
-                {workOf(c.id).some(x => missed.includes(x)) ? <span className="cl-owed">missed</span> : s.behind && <span className="cl-owed">behind</span>}
+                {over(c) ? <span className="cl-done">exam done</span> : workOf(c.id).some(x => missed.includes(x)) ? <span className="cl-owed">missed</span> : s.behind && <span className="cl-owed">behind</span>}
               </button>
             );
           })}
@@ -4267,7 +4270,7 @@ function Studies({ todos = [], onToggleTodo, onAddTask, courses, timers, schedul
           </div>
 
           {(() => {
-            const mine = workOf(course.id).filter(x => x.kind !== 'study' || !x.done);
+            const mine = workOf(course.id).filter(x => (x.kind !== 'study' || !x.done) && (x.done || x.t.addedDate >= freshSince));
             const late = mine.filter(x => !x.done && x.t.addedDate < todayStr).sort((a, b) => a.t.addedDate.localeCompare(b.t.addedDate));
             const next = mine.filter(x => !x.done && x.t.addedDate >= todayStr).sort((a, b) => a.t.addedDate.localeCompare(b.t.addedDate));
             const done = mine.filter(x => x.done).sort((a, b) => b.t.addedDate.localeCompare(a.t.addedDate));
@@ -4416,9 +4419,9 @@ function CourseModal({ data, todayStr, onSave, onDelete, onClose }) {
 // Three calendars (Work / School / Personal) that can be shown or hidden,
 // a week grid for the desktop and a day agenda for narrow screens.
 const SCHED_CALS = [
-  { id:'Work',     hex:'#e63946' },
-  { id:'School',   hex:'#e6c47c' },
-  { id:'Personal', hex:'#ff9a4a' },
+  { id:'Work',     hex:'#F28B6B' },
+  { id:'School',   hex:'#7C8CFF' },
+  { id:'Personal', hex:'#3DC9B0' },
 ];
 const SCHED_HEX = Object.fromEntries(SCHED_CALS.map(c => [c.id, c.hex]));
 const HOUR_PX = 56;
@@ -5730,7 +5733,7 @@ function FinanceModal({data,leads,ventures = [],onSave,onDelete,onClose}) {
 }
 
 // ─── GOALS (page) ───────────────────────────────────────────────────────────────
-function Goals({ goals, finances, leads, timers, todayStr, onAdd, onUpdate, onDelete }) {
+function Goals({ freshSince = '', goals: allGoals, finances, leads, timers, todayStr, onAdd, onUpdate, onDelete }) {
   const { confirm, ConfirmUI } = useConfirm();
   const [filter, setFilter] = useState('active');
   const [area, setArea] = useState('All');
@@ -5740,6 +5743,7 @@ function Goals({ goals, finances, leads, timers, todayStr, onAdd, onUpdate, onDe
   const [stepDraft, setStepDraft] = useState({});
   const ctx = { finances, leads, timers };
 
+  const goals = allGoals.filter(g => !freshSince || goalStatus(g, todayStr) !== 'failed' || ((g.failedAt || '').slice(0, 10) || g.deadline || '') >= freshSince);
   const rows = goals.map(g => {
     const st = goalStatus(g, todayStr), cur = goalProgress(g, ctx), target = goalTarget(g);
     const pct = st === 'done' ? 1 : target > 0 ? Math.min(1, Math.max(0, cur / target)) : 0;
