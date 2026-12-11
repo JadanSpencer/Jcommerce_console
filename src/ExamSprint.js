@@ -113,7 +113,7 @@ function plan({ course, pack, schedule, timers, from, examDate, slots, nowMs }) 
   return { blocks: out, short: queue.length };
 }
 
-export default function ExamSprint({ course, schedule, timers, todayStr, onUpdateCourse, onAddBlock, onDeleteBlock, onAddTimer, onStartTimer, onPauseTimer }) {
+export default function ExamSprint({ freshSince = '', course, schedule, timers, todayStr, onUpdateCourse, onAddBlock, onDeleteBlock, onAddTimer, onStartTimer, onPauseTimer }) {
   const pack = packFor(course);
   const [setup, setSetup] = useState(null);
   const [open, setOpen] = useState(null);
@@ -121,7 +121,8 @@ export default function ExamSprint({ course, schedule, timers, todayStr, onUpdat
   const [result, setResult] = useState({});
   const [busy, setBusy] = useState(false);
   const now = Date.now();
-  const blocks = useMemo(() => sprintBlocksOf(schedule, course.id), [schedule, course.id]);
+  // A fresh start clears blocks missed before it from the count
+  const blocks = useMemo(() => sprintBlocksOf(schedule, course.id).filter(b => !freshSince || b.startDate >= freshSince), [schedule, course.id, freshSince]);
   if (!pack) return null;
 
   const progress = course.sprint?.modules || {};

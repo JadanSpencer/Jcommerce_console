@@ -10,6 +10,7 @@ import BackupPanel from './BackupPanel';
 import { backupDocument } from './backupDoc';
 import { PARTS } from './runnerParts';
 import { Walk, WalkHome } from './WalkSection';
+import { artOf } from './art3d';
 import { VERSES, walkXP } from './walkRules';
 import Outreach, { SalesBar, outreachCfg, outreachXP, sentOn } from './Outreach';
 import {
@@ -2145,8 +2146,11 @@ function App() {
         <div className="office-folder" style={{ '--fh': SECTION_HUES[tab]?.[0] ?? 355 }}>
         {tab !== 'orders' && <div className="office-tab" key={`tab-${tab}`}>
           <span className="office-seal" lang="ja" aria-hidden="true">{currentNav.jp}</span>
-          {currentNav.group && <span className="office-drawer">{currentNav.group}</span>}
-          <b>{currentNav.label}</b>
+          {artOf(tab) && <img className="office-art" src={artOf(tab)} alt="" aria-hidden="true" draggable={false}/>}
+          <span className="office-titles">
+            {currentNav.group && <span className="office-drawer">{currentNav.group}</span>}
+            <b>{currentNav.label}</b>
+          </span>
         </div>}
         <div className="office-body">
         <SectionBoundary key={`section-${tab}`}>
@@ -2223,7 +2227,7 @@ function App() {
         {navItems.map((n,i) => (<React.Fragment key={n.id}>
           {n.group && n.group !== navItems[i - 1]?.group && <div className="nav-group">{n.group}</div>}
           <button className={`nav-btn ${tab===n.id?'active':''}`} onClick={()=>setTab(n.id)} style={{'--i':i}} title={i < 10 ? `${n.label} (⌘${(i+1)%10})` : n.label}>
-            <span className="nav-icon"><n.icon /></span>
+            <span className="nav-icon">{artOf(n.id) ? <img className="nav-art" src={artOf(n.id)} alt="" aria-hidden="true" draggable={false}/> : <n.icon />}</span>
             <span className="nav-lbl">{n.label}</span>
             {n.badge > 0 && <span className="nav-badge">{n.badge}</span>}
             <span className="nav-jp" lang="ja" aria-hidden="true">{n.jp}</span>
@@ -4261,7 +4265,7 @@ function Studies({ freshSince = '', todos = [], onToggleTodo, onAddTask, courses
             {st.behind && <div className="goal-warn" style={{ marginTop: '0.5rem' }}>Behind. {Math.round(st.elapsed * 100)}% of the term is gone and {Math.round(st.pct * 100)}% of the syllabus is covered.</div>}
           </div>
 
-          <ExamSprint course={course} schedule={schedule} timers={timers} todayStr={todayStr} onUpdateCourse={d => onUpdate(course.id, d)}
+          <ExamSprint freshSince={freshSince} course={course} schedule={schedule} timers={timers} todayStr={todayStr} onUpdateCourse={d => onUpdate(course.id, d)}
             onAddBlock={onAddBlock} onDeleteBlock={onDeleteBlock} onAddTimer={onAddTimer} onStartTimer={onStartTimer} onPauseTimer={onPauseTimer}/>
 
           <div className="grid-2">

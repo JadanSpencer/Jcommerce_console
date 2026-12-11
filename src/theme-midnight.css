@@ -1,0 +1,153 @@
+/* ═══════════════════════════════════════════════════════════════════
+   MIDNIGHT STUDIO (10 Dec 2026): loaded last, over theme-studio.css.
+   Designed as a room, not a spreadsheet: a deep blue study lit from
+   above, glass shelves (cards) floating in it, and one 3D object
+   (src/art3d.js) living in each section. Plus Jakarta Sans for
+   headings, Inter for reading. Periwinkle is the room's light; warm
+   lamp-amber marks "now". Red, amber and green still mean bad, look, good.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --st-bg: #090C18;
+  --st-side: rgba(12, 16, 32, 0.72);
+  --st-card: rgba(255, 255, 255, 0.035);
+  --st-card-hi: rgba(255, 255, 255, 0.06);
+  --st-sunk: rgba(4, 6, 14, 0.55);
+  --st-line: rgba(173, 186, 255, 0.09);
+  --st-line-hi: rgba(173, 186, 255, 0.16);
+  --st-accent: #8B96FF;
+  --st-accent-hi: #B4BCFF;
+  --st-accent-ink: #0B0E24;
+  --st-accent-soft: rgba(139, 150, 255, 0.14);
+  --st-lamp: #FFC46B;
+  --st-lamp-soft: rgba(255, 196, 107, 0.14);
+  --st-ink-0: #F3F4FB; --st-ink-1: #CFD3E6; --st-ink-2: #9AA0BC; --st-ink-3: #6C7291;
+  --st-r: 20px; --st-r-sm: 12px;
+  --st-lift: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.75), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --head: 'Plus Jakarta Sans', 'Inter', -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ─── The room: lit from above, darker toward the floor ─────────── */
+html body, .app {
+  background:
+    radial-gradient(1400px 700px at 62% -18%, rgba(120, 132, 255, 0.16), transparent 62%),
+    radial-gradient(900px 600px at 0% 110%, rgba(64, 196, 190, 0.06), transparent 60%),
+    linear-gradient(180deg, #0E1328 0%, #0A0E1E 38%, #080A15 100%) !important;
+  background-attachment: fixed !important;
+}
+.app .main { background: transparent !important; }
+
+/* Headings get the display face */
+.app .office-tab b, .app .home-greet, .app .card-label, .app .fin-tile b, .app .brand-name,
+.app .vx-room-head h2, .app .office-body h2, .app .office-body h3, .app .home-lv, .app .nav-foot b {
+  font-family: var(--head) !important;
+}
+
+/* ─── Sidebar: a glass wall panel ───────────────────────────────── */
+.app .bottom-nav {
+  background: var(--st-side) !important; backdrop-filter: blur(18px) saturate(150%);
+  border-right: 1px solid var(--st-line) !important;
+}
+.app .nav-btn { min-height: 42px; gap: 12px !important; padding-left: 12px !important; }
+.app .nav-icon { width: 26px !important; height: 26px !important; display: grid; place-items: center; }
+.app .nav-art {
+  width: 24px; height: 24px; object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)) saturate(0.85) brightness(0.92);
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1.2), filter .2s ease;
+}
+.app .nav-btn:hover .nav-art { transform: translateY(-1px) scale(1.08); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.5)); }
+.app .nav-btn.active {
+  background: linear-gradient(180deg, rgba(139, 150, 255, 0.20), rgba(139, 150, 255, 0.10)) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 8px 18px -10px rgba(60, 70, 200, 0.6) !important;
+}
+.app .nav-btn.active .nav-art { transform: scale(1.12); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.5)); }
+.app .nav-btn .nav-key { opacity: 0 !important; }
+.app .nav-btn:hover .nav-key { opacity: 0.5 !important; }
+.app .brand-gem { background: linear-gradient(160deg, #A9B2FF, #6E7BF2) !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 18px -8px rgba(110, 123, 242, 0.7) !important; }
+
+/* ─── Page heading: the section's object sits on the shelf ─────── */
+.app .office-tab { display: flex !important; align-items: center !important; gap: 16px !important; padding-bottom: 1.4rem !important; }
+.app .office-art {
+  width: 58px; height: 58px; object-fit: contain; flex: none;
+  filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.5));
+  animation: art-settle .6s cubic-bezier(.2, .8, .2, 1.1) both;
+}
+.app .office-titles { display: flex; flex-direction: column; gap: 2px; }
+.app .office-titles .office-drawer { font-size: 12.5px !important; font-weight: 600 !important; color: var(--st-ink-3) !important; letter-spacing: 0.01em; }
+.app .office-titles b { font-size: 32px !important; font-weight: 800 !important; letter-spacing: -0.03em !important; line-height: 1.05; color: var(--st-ink-0) !important; }
+@keyframes art-settle { from { opacity: 0; transform: translateY(10px) scale(.9) rotate(-6deg); } to { opacity: 1; transform: none; } }
+
+/* ─── Glass shelves (cards) ─────────────────────────────────────── */
+.app .card, .app .office-body .card, .app .fin-tile, .app .rc.office .rc-sec, .app .rc.office > .rc-fold, .app .rc.office .rc-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)) !important;
+  border: 1px solid var(--st-line) !important; border-top-color: rgba(200, 208, 255, 0.14) !important;
+  border-radius: var(--st-r) !important; box-shadow: var(--st-lift) !important;
+  backdrop-filter: blur(10px);
+}
+.app .card:hover { border-color: var(--st-line-hi) !important; }
+
+/* Card labels: object + name */
+.app .card-label, .app .vx-sec-head > span:first-child { display: inline-flex !important; align-items: center; gap: 10px; font-size: 15px !important; font-weight: 700 !important; color: var(--st-ink-0) !important; letter-spacing: -0.01em !important; }
+.app .card-label::before { display: none !important; }
+.app img.art3d-label { width: 26px; height: 26px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45)); }
+
+/* KPI tiles: the object rests in the top-right corner */
+.app .fin-tile { position: relative; overflow: hidden; padding: 20px 22px !important; }
+.app img.art3d-tile {
+  position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5)); transform: rotate(6deg); transition: transform .25s ease;
+}
+.app .fin-tile:hover img.art3d-tile { transform: rotate(0deg) scale(1.06); }
+.app .fin-tile > span:first-child { padding-right: 52px; }
+.app .fin-tile b { font-size: 32px !important; font-weight: 800 !important; }
+
+/* ─── Home ──────────────────────────────────────────────────────── */
+.app .home-greet { font-size: 46px !important; font-weight: 800 !important; letter-spacing: -0.04em !important; }
+.app .home-stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px !important; }
+.app .home-stats > div {
+  position: relative; display: flex !important; flex-direction: column; align-items: flex-start;
+  background: var(--st-sunk) !important; border: 1px solid var(--st-line) !important; border-left: 1px solid var(--st-line) !important;
+  border-radius: 16px !important; padding: 14px 16px 14px 16px !important; min-width: 0;
+}
+.app .home-stats > div::before, .app .home-stats > div::after { display: none !important; }
+.app img.art3d-stat { width: 34px; height: 34px; object-fit: contain; margin-bottom: 8px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
+.app .home-stats b, .app .home-stats strong { font-family: var(--head) !important; font-size: 28px !important; font-weight: 800 !important; }
+.app .xp-track { height: 8px !important; background: rgba(4, 6, 14, 0.7) !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05); }
+.app .xp-fill { background: linear-gradient(90deg, #6E7BF2, #A9B2FF 70%, var(--st-lamp)) !important; }
+
+/* ─── Controls ──────────────────────────────────────────────────── */
+.app .btn-primary, .app .head-new {
+  background: linear-gradient(180deg, #A2ACFF, #7482F5) !important; color: var(--st-accent-ink) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 10px 20px -10px rgba(110, 123, 242, 0.8) !important;
+  border-radius: 12px !important; font-weight: 700 !important;
+}
+.app .btn-primary:hover:not(:disabled), .app .head-new:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.app .btn-ghost { border-radius: 12px !important; background: rgba(255, 255, 255, 0.035) !important; }
+.app .input, .app input.input, .app select.input, .app textarea.input { border-radius: 12px !important; }
+.app .header { background: rgba(9, 12, 24, 0.6) !important; backdrop-filter: blur(18px) saturate(150%); }
+.app .cmdk-btn { border-radius: 12px !important; background: rgba(4, 6, 14, 0.5) !important; }
+.app .statusbar { background: rgba(9, 12, 24, 0.75) !important; backdrop-filter: blur(14px); }
+
+/* "Now" is lamp-lit: today in the calendar, the next block */
+.app .cal-today, .app .wk-head .today b, .app [class*='day-num'].today { background: var(--st-lamp) !important; color: #231500 !important; }
+
+/* Empty states read as calm, not broken */
+.app .agenda-empty { color: var(--st-ink-3) !important; font-size: 13.5px !important; }
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) { .app .office-art { animation: none; } .app .nav-art, .app img.art3d-tile { transition: none; } }
+
+/* ─── Pass 2 ────────────────────────────────────────────────────── */
+.app .home-greet { letter-spacing: -0.025em !important; word-spacing: 0.04em; }
+.app .office-titles b { letter-spacing: -0.02em !important; }
+.app .home-level { display: flex !important; align-items: center; gap: 10px; }
+.app .nav-art { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45)); }
+.app .nav-btn:not(.active):not(:hover) .nav-art { opacity: 0.88; }
+/* Tiles nested in a card are smaller, and the object shrinks with them */
+.app .card .fin-tile img.art3d-tile { width: 34px; height: 34px; top: 12px; right: 12px; }
+.app .card .fin-tile > span:first-child { padding-right: 40px; }
+.app .card .fin-tile b { font-size: 28px !important; }
+/* Tile rows breathe; "today" is lamp-lit */
+.app :has(> .fin-tile) { gap: 12px !important; }
+.app .sched-dayhead.today .dnum { background: var(--st-lamp) !important; color: #231500 !important; box-shadow: 0 6px 14px -6px rgba(255, 196, 107, 0.7) !important; }
+.app .sched-dayhead.today { color: var(--st-lamp) !important; }
+.app .goal-hint { font-size: 13px !important; line-height: 1.5 !important; color: var(--st-ink-3) !important; }
