@@ -28,6 +28,7 @@ import {
 import kakuzuArt from './assets/ghosts/kakuzu.webp';
 import uchihaArt from './assets/ghosts/uchiha.webp';
 import akazaArt from './assets/ghosts/akaza.webp';
+import { MOD, HERE, HERES, KEYSTORE } from './platformText';
 
 // ─── CUSTOM SVG ICONS (no lucide — proper hand-crafted icons) ─────────────────
 const Icon = ({ d, size = 20, stroke = 'currentColor', fill = 'none', strokeWidth = 1.6 }) => (
@@ -1713,7 +1714,7 @@ function App() {
   // readable Jcommerce document plus the raw data, saved to iCloud Drive.
   const [backupOpen, setBackupOpen] = useState(false);
   const makeBackup = async (auto = false) => {
-    if (!DESKTOP?.backup) return { ok: false, error: 'Backups only work in the Mac app' };
+    if (!DESKTOP?.backup) return { ok: false, error: 'Backups only work in the desktop app' };
     const collections = { invoices, leads, habits, schedule, finances, goals, todos, journal, budgets, timers, courses, settings, debts, ventures, venture_items: ventureItems, venture_services: ventureServices_, venture_checks: ventureChecks, service_rounds: serviceRounds, control_ticks: controlTicks, walk };
     const exportedAt = new Date().toISOString();
     let runnerLocal = null; try { runnerLocal = JSON.parse(localStorage.getItem('jc_runner_local')) || null; } catch {}
@@ -1727,7 +1728,7 @@ function App() {
   const makeBackupRef = useRef(makeBackup);
   makeBackupRef.current = makeBackup;
   const backupData = () => {
-    if (!DESKTOP?.backup) { toast('Backups only work in the Mac app', 'bad'); return; }
+    if (!DESKTOP?.backup) { toast('Backups only work in the desktop app', 'bad'); return; }
     setBackupOpen(true);
   };
   // Only today and yesterday can be changed: back-filling old days used to erase penalties
@@ -1882,7 +1883,7 @@ function App() {
   };
   // Wipe the books (after a backup) and close out what clients owed before today
   const startFinancesOver = async () => {
-    if (!DESKTOP?.exportData) { toast('Start over only works in the Mac app, so a backup can be saved first', 'bad'); return; }
+    if (!DESKTOP?.exportData) { toast('Start over only works in the desktop app, so a backup can be saved first', 'bad'); return; }
     const r = await DESKTOP.exportData(JSON.stringify({ app: 'JCommerce Console', exportedAt: new Date().toISOString(), note: 'Finances before start over', collections: { finances, debts, budgets, invoices, leads } }, null, 1), `jcommerce-finances-before-reset-${todayStr}.json`);
     if (!r?.ok) return;
     await Promise.all([...finances.map(f => remove('finances', f.id)), ...debts.map(d => remove('debts', d.id)), ...budgets.map(b => remove('budgets', b.id)), ...invoices.map(i => remove('invoices', i.id)),
@@ -1976,7 +1977,7 @@ function App() {
   };
   // A save the server refused (Walk reports these; see WalkSection.js)
   useEffect(() => {
-    const on = e => toast(`Couldn't save ${e.detail || 'that'}. It is kept on this Mac; try again.`, 'bad');
+    const on = e => toast(`Couldn't save ${e.detail || 'that'}. It is kept on ${HERE}; try again.`, 'bad');
     window.addEventListener('jc-save-failed', on);
     return () => window.removeEventListener('jc-save-failed', on);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2048,8 +2049,8 @@ function App() {
           <span>{currentNav.label}</span>
         </div>
         <div className="head-tools">
-          <button className="cmdk-btn" onClick={() => setPaletteOpen(true)} title="Command bar (⌘K)">
-            <Icons.search size={14}/><span>Log or find anything</span><kbd>⌘K</kbd>
+          <button className="cmdk-btn" onClick={() => setPaletteOpen(true)} title={`Command bar (${MOD}K)`}>
+            <Icons.search size={14}/><span>Log or find anything</span><kbd>{MOD}K</kbd>
           </button>
           <FocusPill timers={timers} onOpen={() => setTab('focus')}/>
           {todayBriefing && (
@@ -2065,7 +2066,7 @@ function App() {
             <button onClick={() => setInvEdit({ kind: 'quote' })}><b>Quote</b><i>Price a job before it starts</i></button>
             <button onClick={() => setInvEdit({ kind: 'receipt' })}><b>Receipt</b><i>Confirm money received</i></button>
             <hr/>
-            <button onClick={() => setPaletteOpen(true)}><b>Task, lead or expense</b><i>Type it in the command bar</i><kbd>⌘K</kbd></button>
+            <button onClick={() => setPaletteOpen(true)}><b>Task, lead or expense</b><i>Type it in the command bar</i><kbd>{MOD}K</kbd></button>
           </HeadMenu>
           <HeadMenu button={(open, toggle) => (
             <button className={`head-me ${open ? 'on' : ''}`} onClick={toggle} title="Account and settings">
@@ -2225,19 +2226,19 @@ function App() {
         </div>
         {navItems.map((n,i) => (<React.Fragment key={n.id}>
           {n.group && n.group !== navItems[i - 1]?.group && <div className="nav-group">{n.group}</div>}
-          <button className={`nav-btn ${tab===n.id?'active':''}`} onClick={()=>setTab(n.id)} style={{'--i':i}} title={i < 10 ? `${n.label} (⌘${(i+1)%10})` : n.label}>
+          <button className={`nav-btn ${tab===n.id?'active':''}`} onClick={()=>setTab(n.id)} style={{'--i':i}} title={i < 10 ? `${n.label} (${MOD}${(i+1)%10})` : n.label}>
             <span className="nav-icon"><n.icon /></span>
             <span className="nav-lbl">{n.label}</span>
             {n.badge > 0 && <span className="nav-badge">{n.badge}</span>}
             <span className="nav-jp" lang="ja" aria-hidden="true">{n.jp}</span>
-            {i < 10 && <span className="nav-key">⌘{(i+1)%10}</span>}
+            {i < 10 && <span className="nav-key">{MOD}{(i+1)%10}</span>}
           </button>
         </React.Fragment>))}
         {!navForced && (
-          <button className="nav-toggle" onClick={toggleNav} title={navMin ? 'Show the sidebar (⌘B)' : 'Minimise the sidebar (⌘B)'}>
+          <button className="nav-toggle" onClick={toggleNav} title={`${navMin ? 'Show' : 'Minimise'} the sidebar (${MOD}B)`}>
             <span className="nav-icon"><Icon d={navMin ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'}/></span>
             <span className="nav-lbl">Minimise</span>
-            <span className="nav-key">⌘B</span>
+            <span className="nav-key">{MOD}B</span>
           </button>
         )}
         <div className={`nav-foot ${inRed ? 'red' : ''}`} title={inRed ? `${levelName(level)} · ${xp} XP` : `Level ${level} · ${xpInLevel} / 500 XP`}>
@@ -2538,7 +2539,7 @@ function Dashboard({ invoices = [], leads, habits, finances, todos, schedule, on
   oweOpen.filter(d => d.dueDate >= todayStr && d.dueDate <= addDays(todayStr, 3)).forEach(d => push('warn', `${J(debtLeft(d))} is due to ${d.person} ${d.dueDate === todayStr ? 'today' : `on ${fmtDate(d.dueDate, { weekday: 'long' })}`}.`, 'Debts', go('finance')));
   debts.filter(d => d.direction === 'owed' && debtLeft(d) > 0 && d.dueDate && d.dueDate < todayStr).forEach(d => push('warn', `${d.person} owes you ${J(debtLeft(d))} and is past the agreed date.`, 'Debts', go('finance')));
   const backupAge = lastBackup ? Math.round((parseLocal(todayStr) - parseLocal(lastBackup)) / 864e5) : null;
-  if (DESKTOP?.exportData && (backupAge === null || backupAge >= 7)) push('warn', backupAge === null ? 'No backup of your data has been saved from this Mac yet.' : `Last backup was ${backupAge} days ago.`, 'Back up now', onBackup);
+  if (DESKTOP?.exportData && (backupAge === null || backupAge >= 7)) push('warn', backupAge === null ? `No backup of your data has been saved from ${HERE} yet.` : `Last backup was ${backupAge} days ago.`, 'Back up now', onBackup);
   launchToday.forEach(l => {
     if (l.daysLeft < 0 || !(l.today + l.late)) return;
     push(l.late ? 'danger' : 'warn', `${l.name} launch${l.daysLeft === 0 ? ' is today' : ` in ${l.daysLeft} day${l.daysLeft === 1 ? '' : 's'}`}: ${l.today} step${l.today === 1 ? '' : 's'} for today${l.late ? `, ${l.late} behind` : ''}.`, 'Launch plan', go('ventures'));
@@ -7572,7 +7573,7 @@ function Ventures({ leads = [], timers = [], onNav, rounds = [], onToggleRound, 
   useEffect(() => { list.forEach(v => { if (!data[v.id] || data[v.id].dir !== (v.dir || '')) loadOne(v); }); }, [loadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!api) return (
-    <div className="section venture"><div className="card agenda-empty">Ventures only works in the Mac app, because it reads project folders on this computer.</div></div>
+    <div className="section venture"><div className="card agenda-empty">Ventures only works in the desktop app, because it reads project folders on this computer.</div></div>
   );
 
   const health = Object.fromEntries(list.map(v => [v.id, ventureHealth(v, data[v.id], { services: of(services, v), items: of(items, v), todayStr, rounds: rounds.find(r => r.ventureId === v.id)?.done || {} })]));
@@ -7798,7 +7799,7 @@ function SiteTech({ domain, site }) {
     setLog(cur => { const next = [...cur, r].slice(-500); try { localStorage.setItem(PROBE_KEY(domain), JSON.stringify(next)); } catch {} return next; });
   };
   useEffect(() => { pull(); probeNow(); const t = setInterval(probeNow, 5 * 60000); return () => clearInterval(t); }, [domain]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!live) return <div className="card">Tech only works in the Mac app.</div>;
+  if (!live) return <div className="card">Tech only works in the desktop app.</div>;
   const day = Date.now() - 86400000;
   const recent = log.filter(x => x.at >= day);
   const answers = recent.flatMap(x => [x.home, x.www]);
@@ -7829,7 +7830,7 @@ function SiteTech({ domain, site }) {
       <div className="row-gap"><a className="btn-ghost" href={`https://vercel.com/domains/${domain}`} target="_blank" rel="noreferrer">Domain settings on Vercel</a><button className="btn-ghost" onClick={pull}>↻ Refresh</button></div>
     </div>
     <div className="card">
-      <div className="lp-head"><b>Requests</b> <span className="fin-delta">from this Mac, every 5 minutes while this tab is open · last 24 h</span></div>
+      <div className="lp-head"><b>Requests</b> <span className="fin-delta">from {HERE}, every 5 minutes while this tab is open · last 24 h</span></div>
       <p>{recent.length ? `${answers.length} requests: ${errors} errors (5xx or no answer), ${refused} refused or rate-limited (403/429), ${slow} slower than 3 s. Missing pages answered 404 ${notFoundOk} of ${recent.length} times.` : 'No checks yet in the last 24 hours.'}</p>
       {last && <p className="fin-delta">Last check {new Date(last.at).toLocaleTimeString()}: home {last.home.status || last.home.error} in {last.home.ms} ms ({last.home.server || 'unknown server'}{last.home.cache ? `, cache ${last.home.cache}` : ''}) · www {last.www.status || last.www.error} · missing page {last.missing.status || last.missing.error}</p>}
       <p className="fin-delta">Everyone's traffic, errors and blocked or rate-limited requests are counted by Vercel itself: open its Observability and Firewall pages for this project. Its public API doesn't give those numbers for this site, so they aren't copied here.</p>
@@ -8290,7 +8291,7 @@ function VentureRoom({ onHold, v, hex, d, h, reload, client = null, onNav, ledge
 
       {view === 'keys' && hasFolder && (<>
         <div className="card span-8">
-          <div className="card-label">Keys and settings · values never leave this Mac</div>
+          <div className="card-label">Keys and settings · values never leave {HERE}</div>
           {o.secrets.length === 0 ? <div className="agenda-empty small">No .env files found in this project.</div> : (
             <div className="vt-table keys">
               <div className="vt-row head"><span>Key</span><span>File</span><span>Value</span><span>Status</span></div>
@@ -8378,7 +8379,7 @@ function VentureRoom({ onHold, v, hex, d, h, reload, client = null, onNav, ledge
         const sources = [
           ...(all.some(x => x.id === 'anthropic') ? [{ id: 'anthropic', name: 'Anthropic', key: true, how: 'Real spend per day. Needs an Admin key (sk-ant-admin…), made in the Anthropic console under Settings, Admin keys. Only organisation accounts have them.' }] : []),
           ...(all.some(x => x.id === 'render') ? [{ id: 'render', name: 'Render', key: true, how: 'The plan each service is on, so the fixed price is exact. Needs an API key from Render, Account settings, API keys.' }] : []),
-          ...(fbProject ? [{ id: 'gcp', name: 'Google Cloud', key: false, how: `Real cost per day by service. Uses this Mac's Firebase login. One-time setup in Google Cloud: Billing, Billing export, BigQuery export, turn on "Standard usage cost" into a dataset in the project ${fbProject}. Figures start appearing about a day later.` }] : []),
+          ...(fbProject ? [{ id: 'gcp', name: 'Google Cloud', key: false, how: `Real cost per day by service. Uses ${HERES} Firebase login. One-time setup in Google Cloud: Billing, Billing export, BigQuery export, turn on "Standard usage cost" into a dataset in the project ${fbProject}. Figures start appearing about a day later.` }] : []),
           ...(all.some(x => x.id === 'fygaro') ? [{ id: 'fygaro', name: 'Fygaro', key: false, how: "Fees worked out from the venture's own card payment records. Needs your fee rate: edit the Fygaro service and enter it." }] : []),
         ];
         const srcState = id => id === 'fygaro' ? (fyPct || fyFixed ? 'on' : 'setup') : id === 'gcp' ? (liveData.gcp?.ok ? 'on' : liveData.gcp?.loading ? 'wait' : liveData.gcp?.needs === 'export' ? 'setup' : liveData.gcp ? 'error' : 'wait')
@@ -8454,7 +8455,7 @@ function VentureRoom({ onHold, v, hex, d, h, reload, client = null, onNav, ledge
                   </div>
                 ); })}
               </div>
-              <div className="goal-hint" style={{ marginTop: '0.6rem' }}>Keys are encrypted with this Mac's Keychain and stay on this Mac. They are never saved to the database or shown again; the console can only use them to read figures.</div>
+              <div className="goal-hint" style={{ marginTop: '0.6rem' }}>Keys are encrypted with {KEYSTORE} and stay on {HERE}. They are never saved to the database or shown again; the console can only use them to read figures.</div>
             </div>
           )}
           <div className="card svc-rounds">
@@ -8554,7 +8555,7 @@ function VentureRoom({ onHold, v, hex, d, h, reload, client = null, onNav, ledge
               </div>
             ))}
             <Pager pg={billPg} noun="bills"/>
-            <div className="goal-hint" style={{ marginTop: '0.75rem' }}>None of these companies lets the console read your spend with the logins on this Mac, and Google has no way to fetch the amount at all. So "actual" means what you logged from the real bill.</div>
+            <div className="goal-hint" style={{ marginTop: '0.75rem' }}>None of these companies lets the console read your spend with the logins on {HERE}, and Google has no way to fetch the amount at all. So "actual" means what you logged from the real bill.</div>
           </div>
         </>);
       })()}
@@ -8685,7 +8686,7 @@ function VentureModal({ data, todayStr, onPick, clients = [], onSave, onDelete, 
           </select>
         </Field>
       )}
-      <Field label="Project folder on this Mac (optional)">
+      <Field label={`Project folder on ${HERE} (optional)`}>
         <div className="row-gap">
           <button type="button" className="vt-path" style={{ marginLeft: 0 }} onClick={pick}>{f.dir ? f.dir.replace(/^\/Users\/[^/]+/, '~') : 'Choose a folder…'}</button>
           {f.dir && <button type="button" className="link-btn" onClick={() => s('dir', '')}>Unlink</button>}
@@ -8795,7 +8796,7 @@ function LiveKeyModal({ source, onSave, onClose }) {
       <div className="focus-preview"><div>{source.how}</div></div>
       <Field label="Paste the key"><input className="input" type="password" autoFocus autoComplete="off" spellCheck={false} value={value} onChange={e => setValue(e.target.value)} onKeyDown={e => e.key === 'Enter' && save()}/></Field>
       {msg && <div className="fin-delta bad">{msg}</div>}
-      <div className="goal-hint">Use a key that can only read. It is encrypted with this Mac's Keychain, kept on this Mac only, and never written to the database or the code.</div>
+      <div className="goal-hint">Use a key that can only read. It is encrypted with {KEYSTORE}, kept on {HERE} only, and never written to the database or the code.</div>
       <ModalFoot onClose={onClose} onSave={save}/>
     </Modal>
   );
@@ -8911,7 +8912,7 @@ function CommandPalette({ ventures = [], courses = [], onBackup, sections, leads
       add('Tasks', `${t.doneOn?.[todayStr] ? 'Undo' : 'Done'}: ${t.title}`, t.doneOn?.[todayStr] ? 'Completed' : '+5 XP', () => run.toggleTodo(t), '✓'));
     if (!results.some(r => r.act)) add('Tip', 'Try "spent 800 on lunch", "task call Donna", "did gym" or "start exam prep"', '', null, '?');
   } else {
-    sections.forEach((s, i) => add('Go to', s.label, `⌘${(i + 1) % 10}`, () => run.nav(s.id)));
+    sections.forEach((s, i) => add('Go to', s.label, `${MOD}${(i + 1) % 10}`, () => run.nav(s.id)));
   }
 
   const actionable = results.filter(r => r.act);
@@ -8952,7 +8953,7 @@ function CommandPalette({ ventures = [], courses = [], onBackup, sections, leads
             );
           })}
         </div>
-        <div className="cmdk-foot"><span>↑↓ choose</span><span>↵ do it</span><span>⌘K open anywhere</span></div>
+        <div className="cmdk-foot"><span>↑↓ choose</span><span>↵ do it</span><span>{MOD}K open anywhere</span></div>
       </div>
     </div>
   );

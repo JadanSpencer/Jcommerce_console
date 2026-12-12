@@ -19,6 +19,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { J, jmTime } from './runnerOps';
 import { DeskOrder, stage } from './OrderDesk';
 import { SkSection } from './Skeleton';
+import { REOPEN } from './platformText';
 
 const PERIODS = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']];
 const POLL_MS = 30000;
@@ -110,7 +111,7 @@ export default function RunnerFinances({ api, project, ledger = [], onAddLedger,
     };
   }, [d, ledger]);
 
-  if (!api?.runnerFinance) return <section className="card rc-sec"><p className="rc-small">Quit JCommerce Console with ⌘Q and open it again to load Runner finances.</p></section>;
+  if (!api?.runnerFinance) return <section className="card rc-sec"><p className="rc-small">{REOPEN} to load Runner finances.</p></section>;
   if (!view) return err ? <section className="card rc-sec"><p className="rc-small">{err}</p></section>
     : <div className="desk sk-room" role="status" aria-label="Reading Runner's money"><SkSection rows={0} tiles={4}/><SkSection rows={4}/><SkSection rows={3}/></div>;
 

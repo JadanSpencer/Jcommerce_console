@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { plural, jmDate, jmTime } from './runnerOps';
 import { SkSection } from './Skeleton';
+import { REOPEN } from './platformText';
 
 const MIN = 60 * 1000;
 const SEEN_KEY = 'jc_signups_seen';           // createdAt of the newest sign-up already announced
@@ -86,7 +87,7 @@ export default function Signups({ api, project }) {
     return () => { stop = true; clearInterval(every); window.removeEventListener('jc-signups', onNew); };
   }, [api, project, days]);
 
-  if (!api?.signups) return <div className="card rc-sec"><p>Sign-ups need the Mac app. Quit JCommerce Console with ⌘Q and open it again.</p></div>;
+  if (!api?.signups) return <div className="card rc-sec"><p>Sign-ups need the desktop app. {REOPEN}.</p></div>;
   if (!list) return err ? <div className="card rc-sec"><p>{err}</p></div> : <div role="status" aria-label="Reading sign-ups"><SkSection rows={4}/></div>;
 
   const now = Date.now(), today = jmDate(now);

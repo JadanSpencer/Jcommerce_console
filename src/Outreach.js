@@ -12,6 +12,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import './Outreach.css';
 import { isSunday, plus } from './walkRules';
+import { MOD, FILE_MGR } from './platformText';
 
 // Bump when the default messages change, so older saved copies stop overriding them
 export const MSG_VERSION = 2;
@@ -296,8 +297,8 @@ export default function Outreach({ leads = [], queue = [], settings = [], todayS
         <div className={`card or-notice ${notice.error ? 'err' : ''}`}>
           {notice.error ? <p>{notice.error}</p> : <>
             <b>Chat with {notice.business} is open.</b>
-            <ol><li>Press <kbd>Enter</kbd> to send the message.</li><li>Press <kbd>⌘V</kbd>, then <kbd>Enter</kbd>, to send the {VIDEO_LABEL(notice.video)} video.</li></ol>
-            <p className="or-small">If ⌘V doesn't attach it, use <button className="link-btn" onClick={() => window.desktop.outreach.reveal(notice.video)}>Show in Finder</button> and drag the video into the chat.</p>
+            <ol><li>Press <kbd>Enter</kbd> to send the message.</li><li>Press <kbd>{MOD}V</kbd>, then <kbd>Enter</kbd>, to send the {VIDEO_LABEL(notice.video)} video.</li></ol>
+            <p className="or-small">If {MOD}V doesn't attach it, use <button className="link-btn" onClick={() => window.desktop.outreach.reveal(notice.video)}>Show in {FILE_MGR}</button> and drag the video into the chat.</p>
           </>}
           <button className="link-btn" onClick={() => setNotice(null)}>Done</button>
         </div>
@@ -328,8 +329,8 @@ export default function Outreach({ leads = [], queue = [], settings = [], todayS
                   {!vid && <option value="">No videos found</option>}
                   {videoChoices.map(f => <option key={f} value={f}>{VIDEO_LABEL(f)}</option>)}
                 </select>
-                {vid && <button className="link-btn" onClick={() => window.desktop.outreach.reveal(vid)}>Show in Finder</button>}
-                <span className="or-small">{withVideo ? 'Adds a line about the video. After the chat opens: Enter, then ⌘V and Enter.' : 'Text only. A first message reads best as one person writing to another.'}</span>
+                {vid && <button className="link-btn" onClick={() => window.desktop.outreach.reveal(vid)}>Show in {FILE_MGR}</button>}
+                <span className="or-small">{withVideo ? `Adds a line about the video. After the chat opens: Enter, then ${MOD}V and Enter.` : 'Text only. A first message reads best as one person writing to another.'}</span>
               </div>
             ) : null}
             <div className="or-actions">

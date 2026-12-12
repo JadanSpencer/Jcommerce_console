@@ -3,6 +3,7 @@
 // Every backup is one encrypted file; see electron/backup.js.
 import React, { useState, useEffect } from 'react';
 import { typedEntries, clearTyped } from './typedBackup';
+import { HERE, KEYSTORE } from './platformText';
 
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 const size = n => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
@@ -26,7 +27,7 @@ export default function BackupPanel({ api, onMake, onClose, toast }) {
     setBusy('');
     if (!r.ok) { setMsg(r.error); return; }
     setPw(''); setPw2(''); setCur(''); setChanging(false);
-    setMsg('Password saved in this Mac\'s Keychain. Write it down somewhere safe away from this Mac: without it no backup can be opened.');
+    setMsg(`Password saved in ${KEYSTORE}. Write it down somewhere safe away from ${HERE}: without it no backup can be opened.`);
     load();
   };
   const now = async () => {
@@ -53,12 +54,12 @@ export default function BackupPanel({ api, onMake, onClose, toast }) {
         <div className="modal-head"><h3>Backups</h3><button className="btn-ghost" onClick={onClose}>Close</button></div>
         <div style={{ display: 'grid', gap: 12, padding: '4px 2px 8px' }}>
           <p className="muted" style={{ margin: 0 }}>Each backup is one encrypted file holding everything in the console: a readable Jcommerce document and the raw data. It opens in any web browser on a computer, and only with the backup password. A backup also runs by itself once a day while the console is open.</p>
-          {!st ? <p>Checking…</p> : !st.ok ? <p>Backups need the Mac app.</p> : (<>
+          {!st ? <p>Checking…</p> : !st.ok ? <p>Backups need the desktop app.</p> : (<>
             {!st.canEncrypt && <p style={{ color: 'var(--red-500, #c33)' }}>This Mac can't keep the password in its Keychain right now, so backups are off.</p>}
             {setting ? (
               <div className="card" style={{ display: 'grid', gap: 8, padding: 12 }}>
                 <b>{st.hasPassword ? 'Change the backup password' : 'Set a backup password'}</b>
-                <span className="muted">At least {st.minPassword} characters. It is kept in this Mac's Keychain so daily backups can run. Write it down somewhere safe away from this Mac: if it's lost, no backup can be opened, and nobody can recover it. Changing it doesn't change older backups; they still need the old password.</span>
+                <span className="muted">At least {st.minPassword} characters. It is kept in {KEYSTORE} so daily backups can run. Write it down somewhere safe away from {HERE}: if it's lost, no backup can be opened, and nobody can recover it. Changing it doesn't change older backups; they still need the old password.</span>
                 {st.hasPassword && <input className="input" type="password" placeholder="Current password" value={cur} onChange={e => setCur(e.target.value)}/>}
                 <input className="input" type="password" placeholder="New password" value={pw} onChange={e => setPw(e.target.value)}/>
                 <input className="input" type="password" placeholder="New password again" value={pw2} onChange={e => setPw2(e.target.value)}/>
@@ -91,7 +92,7 @@ export default function BackupPanel({ api, onMake, onClose, toast }) {
               <b style={{ flex: 1 }}>Recently typed</b>
               {typed.length > 0 && <button className="link-btn" onClick={() => { if (window.confirm('Clear everything in Recently typed? Saved records are not touched.')) { clearTyped(); setTyped([]); } }}>Clear all</button>}
             </div>
-            <span className="muted">Everything you type in a text box is kept on this Mac as you type (the last {80} boxes), so a form closed without saving or a crash can't lose it. Passwords are never kept. Copy it and paste it back.</span>
+            <span className="muted">Everything you type in a text box is kept on {HERE} as you type (the last {80} boxes), so a form closed without saving or a crash can't lose it. Passwords are never kept. Copy it and paste it back.</span>
             {typed.length === 0 && <span className="muted">Nothing yet.</span>}
             {typed.map(t => (
               <div key={t.id} style={{ display: 'grid', gap: 4, borderTop: '1px solid var(--line, rgba(127,127,127,.2))', paddingTop: 6 }}>

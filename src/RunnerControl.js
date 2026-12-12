@@ -16,6 +16,7 @@ import './RunnerControl.css';
 import RunnerFinances from './RunnerFinances';
 import { IconTile, topicIcon, LEVEL_ICON, SECTION_ICON, TAB_ICON } from './proIcons';
 import { SkControlRoom } from './Skeleton';
+import { HERE, HERE_CAP, REOPEN, CLOCK_FIX } from './platformText';
 
 // Speed panel: seconds with one decimal, and a colour for good / so-so / slow
 const secs = ms => (ms === null || ms === undefined ? '–' : `${(ms / 1000).toFixed(1)} s`);
@@ -86,7 +87,7 @@ async function refresh() {
   if (Date.now() - store.last < GAP_MS) return; // never faster than once a minute, even when asked
   store.busy = true; store.last = Date.now(); emit();
   const prev = store.view;
-  try { store.data = await store.api.ops(store.project, store.dir); } catch (e) { store.data = { ok: false, error: e.message || 'The Mac app did not answer.' }; }
+  try { store.data = await store.api.ops(store.project, store.dir); } catch (e) { store.data = { ok: false, error: e.message || 'The desktop app did not answer.' }; }
   store.gotAt = Date.now(); store.busy = false; judge(); afterRead(prev); emit();
 }
 function schedule() {
@@ -724,7 +725,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
   }, [api, project, dir, notify]);
 
   if (!project) return <div className="card span-12 rc-fatal"><b>This venture's folder has no Firebase project.</b><p>Press Edit at the top and set its folder to Runner's code folder (runner in Documents → Jcommerce; it was called dorm-dash-web before 15 Oct 2026).</p></div>;
-  if (!api?.ops) return <div className="card span-12 rc-fatal"><b>The control room needs the Mac app.</b><p>Quit JCommerce Console with ⌘Q and open it again.</p></div>;
+  if (!api?.ops) return <div className="card span-12 rc-fatal"><b>The control room needs the desktop app.</b><p>{REOPEN}.</p></div>;
   if (!s.view) return <SkControlRoom/>;
 
   const r = s.view, data = s.data;
@@ -1031,12 +1032,12 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
         <span className="rc-phone">{k.policies ? `Phone alerts: ${k.policies.filter(p => p.on && p.emails).length} of 3 on (email)` : 'Phone alerts: couldn\'t check'}</span>
       </div>
 
-      {data.ok && clockOff >= 3 && <div className="rc-note">This Mac's clock is {ago(clockOff)} {data.clockOffMs > 0 ? 'ahead of' : 'behind'} Google's. Every wait here uses Google's clock, so it is still right. Fix the Mac's clock in System Settings → General → Date &amp; Time.</div>}
+      {data.ok && clockOff >= 3 && <div className="rc-note">{HERE_CAP}'s clock is {ago(clockOff)} {data.clockOffMs > 0 ? 'ahead of' : 'behind'} Google's. Every wait here uses Google's clock, so it is still right. {CLOCK_FIX}</div>}
 
       {/* ── Checklists ─────────────────────────────────────────────────── */}
       <section className="card rc-sec" id="sec-checklists">
         <header><span className={`rc-dot ${leftBefore ? 'look' : 'good'}`}/><h3>Checklists</h3><span className="rc-quiet">{leftBefore ? `${leftBefore} before-launch jobs left.` : 'Before-launch list done.'}</span>
-          <Help>Jobs that need your own Google or Firebase sign-in, so no app can do them. Lines the control room can check tick themselves; tick the rest when done. Ticks are kept on this Mac.</Help></header>
+          <Help>Jobs that need your own Google or Firebase sign-in, so no app can do them. Lines the control room can check tick themselves; tick the rest when done. Ticks are kept on {HERE}.</Help></header>
         <Fold id="rc-before" title="Before-launch list" note={leftBefore ? `${leftBefore} still open from before launch` : 'all done'} open={false}>
           <p className="rc-small">Kept for reference now Runner is live. Anything still open here is still worth finishing; Android and iPhone come later.</p>
           {r.checklist.map(g => (
@@ -1114,7 +1115,7 @@ export default function RunnerControl({ project, dir, api, Mask, notify, bills =
         <div className="rc-facts">
           <div><span>Last deploy</span><b>{k.release?.at ? `${jmDate(k.release.at)} ${jmTime(k.release.at)}` : "couldn't check"}</b><small>{k.release?.message ? `"${k.release.message}"` : 'No change-log line was given with this deploy.'}</small></div>
           <div><span>Runner's lists this screen reads</span><b>{k.lists ? `${k.lists.statuses} order steps, ${k.lists.reasons} cancel reasons` : "couldn't read"}</b><small>Read from Runner's shared.ts on every check. Anything new shows as "Couldn't understand: tell the developer".</small></div>
-          <div><span>Automatic checks on the newest code</span><b>not connected</b><small>Needs a GitHub sign-in on this Mac, which the console does not have. See them on {ext('GitHub', 'https://github.com/JadanSpencer/Runner/actions')}.</small></div>
+          <div><span>Automatic checks on the newest code</span><b>not connected</b><small>Needs a GitHub sign-in on {HERE}, which the console does not have. See them on {ext('GitHub', 'https://github.com/JadanSpencer/Runner/actions')}.</small></div>
           <div><span>Updates waiting (monthly round)</span><b>not connected</b><small>Dependabot's list is on {ext('GitHub', 'https://github.com/JadanSpencer/Runner/security/dependabot')}. Once a year the app framework (Expo 54) needs a bigger upgrade, planned for a holiday.</small></div>
         </div>
         <p className="rc-small">One question on every Runner change: "Does this change anything the control room reads?" If yes, the control room is updated the same day, along with RUNNER_CONTEXT.md in the console folder. Expected: card payments switched on (turn on card alerts, add a daily Fygaro match), the Android app (show versions, watch App Check for Android), App Check enforced on the database (already turns red below 90%), an Orders page in Runner admin (point "cancel it" there).</p>
