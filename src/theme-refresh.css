@@ -1,0 +1,216 @@
+/* ═══════════════════════════════════════════════════════════════════
+   REFRESH (Dec 2026): loaded last, after theme-studio.css.
+   The owner found the quiet layer "basic and ugly": flat panels, no
+   depth, nothing moves. This layer keeps its rules (one indigo accent;
+   red, amber and green only mean bad, look, good; Inter; no kanji or
+   decoration) and adds what was missing:
+   - depth: panels lit softly from above, with layered shadows
+   - hierarchy: bigger page titles and figures, calmer labels
+   - motion: sections rise in when opened, cards lift on hover,
+     buttons press, dialogs scale in, progress bars fill
+   All motion is switched off for "reduce motion" in the OS settings.
+   theme-studio.css removes every shadow with a strong selector
+   (.app *:not(..):not(..)), so the rules here start with #root to win.
+   Delete this file's import in index.js to go back.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --rf-bg: #09090C;
+  --rf-bg-2: #0C0C11;
+  --rf-side: #0B0B0F;
+  --rf-panel: #121217;
+  --rf-panel-2: #15151B;
+  --rf-panel-hi: #1A1A21;
+  --rf-line: rgba(255, 255, 255, 0.065);
+  --rf-line-hi: rgba(255, 255, 255, 0.11);
+  --rf-top: rgba(255, 255, 255, 0.045);
+  --rf-accent: #6470DE;
+  --rf-accent-hi: #8A93EA;
+  --rf-accent-soft: rgba(100, 112, 222, 0.14);
+  --rf-accent-ring: rgba(100, 112, 222, 0.32);
+  --rf-r: 12px;
+  --rf-r-sm: 8px;
+  --rf-shadow: 0 1px 0 var(--rf-top) inset, 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --rf-shadow-hi: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 4px rgba(0, 0, 0, 0.35), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  --rf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rf-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  --q-bg: var(--rf-bg);
+  --q-side: var(--rf-side);
+  --q-panel: var(--rf-panel);
+  --q-panel-hi: var(--rf-panel-hi);
+  --q-accent: var(--rf-accent);
+  --q-accent-hi: var(--rf-accent-hi);
+  --q-accent-soft: var(--rf-accent-soft);
+  --q-r: var(--rf-r);
+  --q-r-sm: var(--rf-r-sm);
+}
+
+/* ─── Canvas: a soft wash of light at the top, not a flat black ─── */
+html body, #root .app {
+  background:
+    linear-gradient(180deg, rgba(100, 112, 222, 0.045) 0, rgba(100, 112, 222, 0) 340px),
+    linear-gradient(180deg, var(--rf-bg-2), var(--rf-bg) 60%) !important;
+  background-attachment: fixed !important;
+}
+
+/* ─── Sidebar ───────────────────────────────────────────────────── */
+#root .app .bottom-nav { background: var(--rf-side) !important; border-right: 1px solid var(--rf-line) !important; }
+#root .app .brand-gem {
+  background: linear-gradient(160deg, #F4F4F7, #C9CAD6) !important; color: #0B0B0F !important;
+  border-radius: 9px !important; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 4px 12px -4px rgba(0, 0, 0, 0.6) !important;
+  font-weight: 700 !important;
+}
+#root .app .nav-btn {
+  position: relative; min-height: 34px !important; border-radius: var(--rf-r-sm) !important;
+  transition: background 0.18s var(--rf-ease), color 0.18s var(--rf-ease), transform 0.18s var(--rf-ease) !important;
+}
+#root .app .nav-btn .nav-icon { transition: transform 0.25s var(--rf-spring), color 0.18s ease; }
+#root .app .nav-btn:hover { background: rgba(255, 255, 255, 0.04) !important; }
+#root .app .nav-btn:hover .nav-icon { transform: translateX(1px) scale(1.08); }
+#root .app .nav-btn:active { transform: scale(0.98); }
+#root .app .nav-btn.active {
+  background: var(--rf-accent-soft) !important; color: #F1F2FB !important;
+  box-shadow: 0 0 0 1px rgba(100, 112, 222, 0.22) inset !important;
+}
+#root .app .nav-btn.active svg { color: var(--rf-accent-hi) !important; }
+#root .app .nav-badge { box-shadow: 0 0 0 2px var(--rf-side) !important; }
+
+/* ─── Header: stays put while the page scrolls under it ─────────── */
+#root .app .header {
+  background: rgba(9, 9, 12, 0.72) !important;
+  -webkit-backdrop-filter: saturate(140%) blur(14px) !important; backdrop-filter: saturate(140%) blur(14px) !important;
+  border-bottom: 1px solid var(--rf-line) !important;
+}
+#root .app .cmdk-btn {
+  background: var(--rf-panel) !important; border: 1px solid var(--rf-line-hi) !important; border-radius: var(--rf-r-sm) !important;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease !important;
+}
+#root .app .cmdk-btn:hover { border-color: rgba(255, 255, 255, 0.18) !important; background: var(--rf-panel-2) !important; color: var(--q-ink-1) !important; }
+#root .app .cmdk-btn kbd { border: 1px solid var(--rf-line-hi) !important; border-radius: 5px !important; padding: 1px 5px !important; background: rgba(255, 255, 255, 0.03) !important; }
+#root .app .head-me { transition: border-color 0.18s ease, transform 0.18s var(--rf-ease); }
+#root .app .head-me:hover { border-color: rgba(255, 255, 255, 0.2) !important; }
+
+/* Page title */
+#root .app .office-tab { padding: 4px 0 22px !important; }
+#root .app .office-titles b, #root .app .office-tab b {
+  font-size: 28px !important; font-weight: 650 !important; letter-spacing: -0.028em !important; line-height: 1.1 !important;
+}
+#root .app .office-titles .office-drawer { font-size: 13px !important; color: var(--q-ink-3) !important; }
+
+/* Status bar */
+#root .app .statusbar { background: rgba(11, 11, 15, 0.85) !important; backdrop-filter: blur(10px) !important; border-top: 1px solid var(--rf-line) !important; }
+#root .app .statusbar button { transition: color 0.15s ease, background 0.15s ease; border-radius: 6px; }
+#root .app .statusbar button:hover { background: rgba(255, 255, 255, 0.04) !important; color: var(--q-ink-0) !important; }
+
+/* ─── Panels: lit from above, lift when you point at them ───────── */
+#root .app .card, #root .app .office-body .card, #root .app .fin-tile, #root .app .vx-card, #root .app .vx-hero,
+#root .app .rc.office .rc-sec, #root .app .rc.office > .rc-fold {
+  background: linear-gradient(180deg, var(--rf-panel-2), var(--rf-panel)) !important;
+  border: 1px solid var(--rf-line) !important; border-radius: var(--rf-r) !important;
+  box-shadow: var(--rf-shadow) !important;
+  transition: transform 0.25s var(--rf-ease), box-shadow 0.25s var(--rf-ease), border-color 0.25s var(--rf-ease) !important;
+}
+#root .app .card { padding: 18px 20px !important; }
+#root .app .card:hover, #root .app .fin-tile:hover, #root .app .vx-card:hover {
+  border-color: var(--rf-line-hi) !important; box-shadow: var(--rf-shadow-hi) !important; transform: translateY(-1px);
+}
+/* Cards that hold forms or long lists do not move */
+#root .app .card:focus-within, #root .app .card.walk-home:hover, #root .app .card.pq:hover { transform: none; }
+#root .app .card-label { font-size: 13px !important; font-weight: 600 !important; color: var(--q-ink-1) !important; }
+
+/* Home: greeting and figures */
+#root .app .home-greet { font-size: 28px !important; font-weight: 650 !important; letter-spacing: -0.03em !important; }
+#root .app .home-stats { border-color: var(--rf-line) !important; background: rgba(0, 0, 0, 0.18); border-radius: 10px !important; overflow: hidden; }
+#root .app .home-stats > div { transition: background 0.18s ease; }
+#root .app .home-stats > div:hover { background: rgba(255, 255, 255, 0.025) !important; }
+#root .app .home-stats b, #root .app .home-stats strong,
+#root .app .fin-tile b { font-size: 24px !important; font-weight: 650 !important; letter-spacing: -0.03em !important; font-variant-numeric: tabular-nums; }
+#root .app .home-money .home-money-big, #root .app .home-money b:first-of-type { font-variant-numeric: tabular-nums; }
+#root .app .wh-verse { font-size: 17px !important; letter-spacing: -0.01em !important; }
+#root .app .pq-top { background: rgba(255, 255, 255, 0.025) !important; border-color: var(--rf-line-hi) !important; border-radius: 10px !important; }
+#root .app .pq-list li { transition: background 0.15s ease; border-radius: 6px; }
+#root .app .pq-list li:hover { background: rgba(255, 255, 255, 0.025); }
+
+/* ─── Controls ──────────────────────────────────────────────────── */
+#root .app .btn-primary, #root .app .head-new {
+  background: linear-gradient(180deg, #7380E6, var(--rf-accent)) !important; color: #fff !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -8px rgba(100, 112, 222, 0.7) !important;
+  transition: transform 0.15s var(--rf-ease), filter 0.15s ease, box-shadow 0.2s ease !important;
+}
+#root .app .btn-primary:hover:not(:disabled), #root .app .head-new:hover { filter: brightness(1.08); background: linear-gradient(180deg, #7C88EA, #6A76E2) !important; }
+#root .app .btn-primary:active:not(:disabled), #root .app .head-new:active,
+#root .app .btn-ghost:active:not(:disabled), #root .app .chip:active { transform: scale(0.97) !important; }
+#root .app .btn-ghost { transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s var(--rf-ease) !important; }
+#root .app .btn-ghost:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.18) !important; }
+#root .app .chip { transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s var(--rf-ease) !important; }
+#root .app .chip:hover { border-color: rgba(255, 255, 255, 0.2) !important; color: var(--q-ink-0) !important; }
+#root .app .input, #root .app input.input, #root .app select.input, #root .app textarea.input {
+  border-radius: var(--rf-r-sm) !important; transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+#root .app .input:focus, #root .app input.input:focus, #root .app textarea.input:focus, #root .app select.input:focus {
+  border-color: var(--rf-accent) !important; box-shadow: 0 0 0 3px var(--rf-accent-ring) !important;
+}
+#root .app .seg button { transition: background 0.18s var(--rf-ease), color 0.18s ease; }
+#root .app .seg button.on { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--rf-line-hi) inset !important; }
+#root .app :focus-visible { outline: 2px solid var(--rf-accent-hi); outline-offset: 2px; }
+
+/* Progress: rounder, with a sheen on the filled part */
+#root .app .xp-track { height: 6px !important; background: rgba(255, 255, 255, 0.06) !important; }
+#root .app .xp-fill, #root .app .fin-bar-fill, #root .app .goal-fill {
+  background-image: linear-gradient(90deg, #5562D8, #8A93EA) !important;
+  transition: width 0.9s var(--rf-ease) !important;
+}
+
+/* ─── Dialogs, command bar, toasts, the quick-add button ────────── */
+#root .app .modal-overlay, #root .app .cmdk-overlay {
+  background: rgba(4, 4, 7, 0.62) !important; -webkit-backdrop-filter: blur(6px) !important; backdrop-filter: blur(6px) !important;
+  animation: rfFade 0.2s ease both !important;
+}
+#root .app .modal, #root .app .cmdk {
+  border: 1px solid var(--rf-line-hi) !important; border-radius: 14px !important; background: var(--rf-panel) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 30px 80px -20px rgba(0, 0, 0, 0.85) !important;
+  animation: rfPop 0.28s var(--rf-ease) both !important;
+}
+#root .app .cmdk-item { border-radius: 8px !important; transition: background 0.12s ease; }
+#root .app .toast { border-radius: 10px !important; box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.8) !important; animation: rfToast 0.35s var(--rf-spring) both !important; }
+#root .app .fab {
+  background: linear-gradient(180deg, #7380E6, var(--rf-accent)) !important; border-radius: 16px !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 12px 28px -10px rgba(0, 0, 0, 0.8) !important;
+  transition: transform 0.25s var(--rf-spring) !important;
+}
+#root .app .fab:hover { transform: translateY(-2px) rotate(-4deg); }
+#root .app .fab:active { transform: scale(0.94); }
+
+/* ─── Motion: a section rises in when you open it ───────────────── */
+#root .app .office-tab { animation: rfRise 0.4s var(--rf-ease) backwards; }
+#root .app .office-body > *,
+#root .app .office-body > .section > * { animation: rfRise 0.5s var(--rf-ease) backwards; }
+#root .app .office-body > *:nth-child(2), #root .app .office-body > .section > *:nth-child(1) { animation-delay: 0.04s; }
+#root .app .office-body > .section > *:nth-child(2) { animation-delay: 0.08s; }
+#root .app .office-body > .section > *:nth-child(3) { animation-delay: 0.12s; }
+#root .app .office-body > .section > *:nth-child(4) { animation-delay: 0.16s; }
+#root .app .office-body > .section > *:nth-child(5) { animation-delay: 0.20s; }
+#root .app .office-body > .section > *:nth-child(n+6) { animation-delay: 0.24s; }
+#root .app .xp-fill, #root .app .fin-bar-fill, #root .app .goal-fill { animation: rfFill 1s var(--rf-ease) 0.2s backwards !important; }
+
+@keyframes rfRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rfFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rfPop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes rfToast { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes rfFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+#root .app .xp-fill, #root .app .fin-bar-fill, #root .app .goal-fill { transform-origin: left center; }
+
+/* ─── Splash: shorter, one smooth bar ───────────────────────────── */
+.splash { background: radial-gradient(120% 80% at 50% 0%, #11121A, #07070A 70%) !important; animation: none !important; }
+.splash-logo { animation: rfPop 0.5s var(--rf-ease) both !important; }
+.splash-wordmark, .splash-sub { animation: rfRise 0.5s var(--rf-ease) 0.12s both !important; }
+.splash-track { background: rgba(255, 255, 255, 0.06) !important; border-radius: 99px; overflow: hidden; }
+.splash-fill { background: linear-gradient(90deg, #5562D8, #8A93EA) !important; animation: splashFill 1.1s var(--rf-ease) 0.1s both !important; }
+
+/* ─── Respect "reduce motion" ───────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  #root .app *, #root .app *::before, #root .app *::after, .splash * {
+    animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important;
+  }
+  #root .app .card:hover, #root .app .fab:hover { transform: none !important; }
+}
