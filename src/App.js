@@ -1581,7 +1581,7 @@ function App() {
   const openLeads   = useMemo(() => leads.filter(l => !['Paid','Flaked','Lost'].includes(l.status)), [leads]);
 
   useEffect(() => {
-    const SPLASH_MS = 4000;
+    const SPLASH_MS = 1200; // was 4000: the console waited 4 s on every launch
     let timerDone = false;
     let dataReady = false;
 
@@ -1589,7 +1589,7 @@ function App() {
       if (timerDone && dataReady) setLoading(false);
     };
 
-    // Hard 4-second minimum — always fires
+    // Short minimum so the splash never flashes — always fires
     const timer = setTimeout(() => {
       timerDone = true;
       tryDismiss();
