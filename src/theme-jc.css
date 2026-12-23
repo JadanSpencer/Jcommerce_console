@@ -1,0 +1,185 @@
+/* ═══════════════════════════════════════════════════════════════════
+   J-COMMERCE (23 Dec 2026): loaded last, after theme-refresh.css.
+   The console now wears the company's own brand, the same as
+   j-commerce.online: deep navy, ivory text, a single gold accent,
+   Fraunces for titles and figures, Hanken Grotesk for reading and
+   IBM Plex Mono for numbers you dial or copy.
+   Rules kept from the layers below: one accent; red, amber and green
+   only ever mean bad, look, good; no decoration for its own sake.
+   The fonts are bundled (npm @fontsource), so they work offline.
+   Delete this file's import in index.js to go back to the refresh.
+═══════════════════════════════════════════════════════════════════ */
+:root {
+  --jc-bg: #0A1326;
+  --jc-bg-2: #0D1830;
+  --jc-side: #081021;
+  --jc-panel: #101C36;
+  --jc-panel-2: #13213F;
+  --jc-panel-hi: #182948;
+  --jc-sunk: #0B1530;
+  --jc-line: rgba(232, 226, 212, 0.075);
+  --jc-line-hi: rgba(232, 226, 212, 0.14);
+  --jc-ink-0: #F4EEE2;
+  --jc-ink-1: #D8D1C2;
+  --jc-ink-2: #9AA4BA;
+  --jc-ink-3: #6A7591;
+  --jc-gold: #C9A55C;
+  --jc-gold-hi: #E6CB8C;
+  --jc-gold-lo: #8E6C2E;
+  --jc-gold-soft: rgba(201, 165, 92, 0.13);
+  --jc-gold-ring: rgba(201, 165, 92, 0.34);
+  --jc-on-gold: #0B1530;
+  --jc-good: #5BBE8C; --jc-warn: #E2A646; --jc-bad: #E4685A;
+  --jc-serif: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --jc-sans: 'Hanken Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --jc-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+
+  /* Every layer below reads these */
+  --q-bg: var(--jc-bg); --q-side: var(--jc-side); --q-panel: var(--jc-panel); --q-panel-hi: var(--jc-panel-hi); --q-sunk: var(--jc-sunk);
+  --q-line: var(--jc-line); --q-line-hi: var(--jc-line-hi);
+  --q-ink-0: var(--jc-ink-0); --q-ink-1: var(--jc-ink-1); --q-ink-2: var(--jc-ink-2); --q-ink-3: var(--jc-ink-3);
+  --q-accent: var(--jc-gold); --q-accent-hi: var(--jc-gold-hi); --q-accent-soft: var(--jc-gold-soft);
+  --q-good: var(--jc-good); --q-warn: var(--jc-warn); --q-bad: var(--jc-bad);
+  --q-good-soft: rgba(91, 190, 140, 0.12); --q-warn-soft: rgba(226, 166, 70, 0.12); --q-bad-soft: rgba(228, 104, 90, 0.12);
+  --q-font: var(--jc-sans);
+  --rf-bg: var(--jc-bg); --rf-bg-2: var(--jc-bg-2); --rf-side: var(--jc-side);
+  --rf-panel: var(--jc-panel); --rf-panel-2: var(--jc-panel-2); --rf-panel-hi: var(--jc-panel-hi);
+  --rf-line: var(--jc-line); --rf-line-hi: var(--jc-line-hi); --rf-top: rgba(244, 238, 226, 0.04);
+  --rf-accent: var(--jc-gold); --rf-accent-hi: var(--jc-gold-hi); --rf-accent-soft: var(--jc-gold-soft); --rf-accent-ring: var(--jc-gold-ring);
+  --rf-r: 14px; --rf-r-sm: 9px;
+  --rf-shadow: 0 1px 0 rgba(244, 238, 226, 0.045) inset, 0 1px 2px rgba(2, 6, 18, 0.45), 0 10px 28px -14px rgba(2, 6, 18, 0.75);
+  --rf-shadow-hi: 0 1px 0 rgba(244, 238, 226, 0.06) inset, 0 2px 4px rgba(2, 6, 18, 0.45), 0 20px 44px -18px rgba(2, 6, 18, 0.9);
+  --gold-700: var(--jc-gold-lo); --gold-500: var(--jc-gold); --gold-400: var(--jc-gold-hi); --gold-300: var(--jc-gold-hi); --gold-200: #F0E2BE;
+  --seal: var(--jc-gold);
+}
+
+/* ─── Canvas ─────────────────────────────────────────────────────── */
+html body, #root .app {
+  background:
+    radial-gradient(1200px 420px at 70% -120px, rgba(201, 165, 92, 0.07), rgba(201, 165, 92, 0) 70%),
+    linear-gradient(180deg, var(--jc-bg-2), var(--jc-bg) 55%) !important;
+  background-attachment: fixed !important;
+  color: var(--jc-ink-1);
+}
+#root .app { font-size: 14.5px; }
+#root .app code, #root .app kbd, #root .app pre, #root .app .mono, #root .app .nav-key { font-family: var(--jc-mono) !important; }
+#root .app ::selection { background: rgba(201, 165, 92, 0.32); color: var(--jc-ink-0); }
+
+/* Titles and big figures speak in the brand serif */
+#root .app .office-titles b, #root .app .office-tab b, #root .app .home-greet, #root .app h1, #root .app h2,
+#root .app .fd-title, #root .app .cd-card h2, #root .app .cd-count b, #root .app .or-count b, #root .app .splash-wordmark,
+#root .app .home-stats b, #root .app .home-stats strong, #root .app .fin-tile b, #root .app .modal h2, #root .app .modal h3 {
+  font-family: var(--jc-serif) !important; font-optical-sizing: auto; letter-spacing: -0.012em !important; font-weight: 560 !important;
+}
+#root .app .office-titles b, #root .app .office-tab b { font-size: 34px !important; font-weight: 520 !important; color: var(--jc-ink-0) !important; }
+#root .app .office-titles .office-drawer { color: var(--jc-gold) !important; font-size: 13px !important; letter-spacing: 0.02em; }
+#root .app .home-greet { font-size: 32px !important; font-weight: 520 !important; color: var(--jc-ink-0) !important; }
+#root .app h3, #root .app .card-label { color: var(--jc-ink-0) !important; letter-spacing: -0.005em; }
+
+/* ─── Sidebar ────────────────────────────────────────────────────── */
+#root .app .bottom-nav {
+  background: linear-gradient(180deg, #0A1428, var(--jc-side)) !important;
+  border-right: 1px solid var(--jc-line) !important;
+}
+#root .app .brand-gem {
+  background: linear-gradient(155deg, var(--jc-gold-hi), var(--jc-gold) 55%, var(--jc-gold-lo)) !important; color: var(--jc-on-gold) !important;
+  font-family: var(--jc-serif) !important; font-style: italic; font-weight: 600 !important;
+  box-shadow: 0 1px 0 rgba(255, 246, 220, 0.55) inset, 0 6px 16px -6px rgba(0, 0, 0, 0.7) !important;
+}
+#root .app .nav-btn { color: var(--jc-ink-2) !important; }
+#root .app .nav-btn:hover { background: rgba(244, 238, 226, 0.045) !important; color: var(--jc-ink-0) !important; }
+#root .app .nav-btn.active {
+  background: linear-gradient(90deg, rgba(201, 165, 92, 0.16), rgba(201, 165, 92, 0.05)) !important; color: var(--jc-ink-0) !important;
+  box-shadow: 0 0 0 1px rgba(201, 165, 92, 0.24) inset !important;
+}
+#root .app .nav-btn.active svg { color: var(--jc-gold) !important; }
+#root .app .nav-badge { background: var(--jc-gold) !important; color: var(--jc-on-gold) !important; box-shadow: 0 0 0 2px var(--jc-side) !important; }
+
+/* ─── Header and status bar ─────────────────────────────────────── */
+#root .app .header { background: rgba(10, 19, 38, 0.78) !important; border-bottom: 1px solid var(--jc-line) !important; }
+#root .app .statusbar { background: rgba(8, 16, 33, 0.9) !important; border-top: 1px solid var(--jc-line) !important; }
+#root .app .cmdk-btn { background: var(--jc-panel) !important; }
+
+/* ─── Panels ─────────────────────────────────────────────────────── */
+#root .app .card, #root .app .office-body .card, #root .app .fin-tile, #root .app .vx-card, #root .app .vx-hero,
+#root .app .rc.office .rc-sec, #root .app .rc.office > .rc-fold {
+  background: linear-gradient(180deg, var(--jc-panel-2), var(--jc-panel)) !important;
+  border: 1px solid var(--jc-line) !important;
+}
+#root .app .card:hover, #root .app .fin-tile:hover, #root .app .vx-card:hover { border-color: rgba(201, 165, 92, 0.2) !important; }
+#root .app .home-stats { background: rgba(4, 10, 24, 0.35) !important; }
+
+/* ─── Controls ───────────────────────────────────────────────────── */
+#root .app .btn-primary, #root .app .head-new, #root .app .fab {
+  background: linear-gradient(180deg, var(--jc-gold-hi), var(--jc-gold) 60%, #B48F45) !important; color: var(--jc-on-gold) !important;
+  font-weight: 650 !important; border: 0 !important;
+  box-shadow: 0 1px 0 rgba(255, 246, 220, 0.5) inset, 0 1px 2px rgba(2, 6, 18, 0.5), 0 8px 18px -10px rgba(201, 165, 92, 0.55) !important;
+}
+#root .app .btn-primary svg, #root .app .head-new svg, #root .app .fab svg { color: var(--jc-on-gold) !important; stroke: currentColor; }
+#root .app .btn-primary:hover:not(:disabled), #root .app .head-new:hover { background: linear-gradient(180deg, #F0DAA4, #D3B06A 60%, #BC984E) !important; filter: none; }
+#root .app .btn-primary:disabled { opacity: 0.45 !important; }
+#root .app .btn, #root .app .btn-ghost {
+  border-radius: var(--rf-r-sm) !important;
+}
+#root .app .btn:not(.btn-primary), #root .app .btn-ghost {
+  background: rgba(244, 238, 226, 0.035) !important; border: 1px solid var(--jc-line-hi) !important; color: var(--jc-ink-1) !important;
+}
+#root .app .btn:not(.btn-primary):hover:not(:disabled), #root .app .btn-ghost:hover:not(:disabled) { border-color: rgba(201, 165, 92, 0.45) !important; color: var(--jc-ink-0) !important; background: rgba(201, 165, 92, 0.07) !important; }
+#root .app .link-btn { color: var(--jc-gold-hi) !important; }
+#root .app .chip { border-radius: 999px !important; border-color: var(--jc-line-hi) !important; }
+#root .app .chip.on, #root .app .chip[aria-pressed='true'] { background: var(--jc-gold-soft) !important; border-color: rgba(201, 165, 92, 0.55) !important; color: var(--jc-gold-hi) !important; }
+#root .app .input, #root .app input.input, #root .app select.input, #root .app textarea.input {
+  background: rgba(4, 10, 24, 0.45) !important; border: 1px solid var(--jc-line-hi) !important; color: var(--jc-ink-0) !important;
+}
+#root .app .input::placeholder { color: var(--jc-ink-3) !important; }
+#root .app .input:focus, #root .app input.input:focus, #root .app textarea.input:focus, #root .app select.input:focus {
+  border-color: var(--jc-gold) !important; box-shadow: 0 0 0 3px var(--jc-gold-ring) !important;
+}
+#root .app .seg { background: rgba(4, 10, 24, 0.45) !important; border: 1px solid var(--jc-line) !important; border-radius: 11px !important; }
+#root .app .seg button.on { background: var(--jc-panel-hi) !important; color: var(--jc-ink-0) !important; }
+#root .app :focus-visible { outline: 2px solid var(--jc-gold-hi) !important; outline-offset: 2px; }
+#root .app input[type='checkbox'] { accent-color: var(--jc-gold); }
+
+/* Progress */
+#root .app .xp-track { background: rgba(244, 238, 226, 0.07) !important; }
+#root .app .xp-fill, #root .app .fin-bar-fill, #root .app .goal-fill { background-image: linear-gradient(90deg, var(--jc-gold-lo), var(--jc-gold) 60%, var(--jc-gold-hi)) !important; }
+
+/* Sales tabs: one clear row */
+#root .app .sales-bar { background: rgba(4, 10, 24, 0.45) !important; border: 1px solid var(--jc-line) !important; border-radius: 12px !important; }
+#root .app .sales-bar button { color: var(--jc-ink-2) !important; }
+#root .app .sales-bar button.on { background: var(--jc-panel-hi) !important; color: var(--jc-ink-0) !important; box-shadow: 0 0 0 1px rgba(201, 165, 92, 0.25) inset !important; }
+#root .app .sales-bar button span { background: rgba(244, 238, 226, 0.07) !important; color: var(--jc-ink-2) !important; }
+#root .app .sales-bar button.on span { background: var(--jc-gold-soft) !important; color: var(--jc-gold-hi) !important; }
+
+/* Dialogs, command bar, toasts */
+#root .app .modal-overlay, #root .app .cmdk-overlay { background: rgba(3, 8, 20, 0.66) !important; }
+#root .app .modal, #root .app .cmdk { background: var(--jc-panel) !important; border-color: var(--jc-line-hi) !important; }
+#root .app .toast { background: var(--jc-panel-hi) !important; border: 1px solid var(--jc-line-hi) !important; color: var(--jc-ink-0) !important; }
+
+/* Splash */
+.splash { background: radial-gradient(120% 80% at 50% 0%, #13213F, #070E1E 70%) !important; }
+.splash-fill { background: linear-gradient(90deg, var(--jc-gold-lo, #8E6C2E), var(--jc-gold, #C9A55C), var(--jc-gold-hi, #E6CB8C)) !important; }
+
+/* Login */
+.login-wrap, .auth-wrap { background: radial-gradient(120% 80% at 50% 0%, #13213F, #070E1E 70%) !important; }
+
+/* ─── One brand across every section ────────────────────────────────
+   App.js (applyTheme) used to give each section its own hue by writing
+   these on <html> as it opened. !important here wins over those inline
+   values, so every section wears the same navy and gold. */
+:root {
+  --teal-900: #2A200C !important; --teal-700: #5E4718 !important; --teal-600: #7A5C22 !important; --teal-500: #A5823F !important;
+  --teal-400: #C9A55C !important; --teal-300: #D9BC7E !important; --teal-200: #EBD9AE !important; --teal-100: #F5ECD5 !important; --teal-050: #FBF7EC !important;
+  --abyss-950: #050B18 !important; --abyss-900: #081021 !important; --abyss-850: #0B1530 !important; --abyss-800: #0D1830 !important; --abyss-700: #101C36 !important;
+  --abyss-600: #13213F !important; --abyss-500: #182948 !important; --abyss-400: #20335A !important; --abyss-300: #2B4170 !important;
+  --p2: 235,217,174 !important; --p3: 217,188,126 !important; --p4: 201,165,92 !important; --p6: 122,92,34 !important;
+  --b0: 5,11,24 !important; --b1: 8,16,33 !important; --b2: 11,21,48 !important; --b3: 24,41,72 !important;
+  --teal-glow: rgba(201,165,92,0.22) !important; --teal-deep: rgba(201,165,92,0.09) !important; --teal-trace: rgba(201,165,92,0.045) !important;
+}
+/* Deal board: navy cards, not black */
+#root .app .pl-col { background: rgba(4, 10, 24, 0.35) !important; border: 1px solid var(--jc-line) !important; border-radius: 12px !important; }
+#root .app .pl-card { background: linear-gradient(180deg, var(--jc-panel-2), var(--jc-panel)) !important; border: 1px solid var(--jc-line) !important; border-radius: 10px !important; }
+#root .app .pl-card:hover { border-color: rgba(201, 165, 92, 0.3) !important; }
+/* Calendar head and dark blocks left from older layers */
+#root .app .sched-head, #root .app .wk-head, #root .app .cal-head { background: var(--jc-sunk) !important; }
+#root .app input[type='date']::-webkit-calendar-picker-indicator, #root .app input[type='time']::-webkit-calendar-picker-indicator { filter: invert(0.85) sepia(0.4) saturate(2) hue-rotate(5deg); }

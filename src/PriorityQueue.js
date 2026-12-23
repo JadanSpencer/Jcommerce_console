@@ -12,6 +12,7 @@
 // During exam week (an exam within 3 days) work that isn't study drops down.
 // "Not now" sends an item to the back of the queue for the rest of the day.
 import React, { useEffect, useState } from 'react';
+import { callQueue, callsOn } from './CallDesk';
 
 const DAY_MS = 864e5;
 const at = d => new Date(`${d}T12:00:00`);
@@ -65,6 +66,16 @@ export function buildQueue({ todos = [], blocks = [], courses = [], leads = [], 
       title: followUps.length === 1 ? `${l.businessName}: ${l.nextAction || 'follow up'}` : `Work through ${plural(followUps.length, 'follow-up')} in Sales`,
       why: followUps.length === 1 ? (late > 0 ? `${plural(late, 'day')} late` : 'Due today') : `Oldest is ${plural(late, 'day')} late (${l.businessName})` });
   }
+
+  // 5b: face-to-face meetings today, then the call list (Sales → Calls)
+  leads.filter(l => l.status === 'Meeting' && l.meetingDate === todayStr).forEach(l => {
+    const s = toMin(l.meetingTime), left = s - nowMin;
+    items.push({ kind: 'meeting', key: `m:${l.id}`, tab: 'pipeline', score: left <= 120 && left > -60 ? 1100 : 600,
+      title: `Meeting: ${l.businessName} at ${clock(s)}`, why: [l.decisionMaker && `ask for ${l.decisionMaker}`, l.meetingPlace].filter(Boolean).join(' · ') || 'Booked from a call' });
+  });
+  const toCall = callQueue(leads, todayStr), dialled = callsOn(leads, todayStr);
+  if (toCall.length) items.push({ kind: 'calls', key: 'calls', tab: 'pipeline', score: 360 + (hour >= 9 && hour < 17 ? 60 : -200) - (examWeek ? 150 : 0),
+    title: `Make calls: ${toCall.length} ${toCall.length === 1 ? 'business' : 'businesses'} waiting`, why: `${dialled} dialled today · next up ${toCall[0].businessName}` });
 
   // 6: habits
   if (habitsLeft.length) items.push({ kind: 'habits', key: 'habits', score: 150 + (hour >= 20 ? 250 : hour >= 17 ? 100 : 0), tab: 'habits',

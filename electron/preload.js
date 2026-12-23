@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('desktop', {
     reveal: file => ipcRenderer.invoke('backup:reveal', file),
     email: file => ipcRenderer.invoke('backup:email', file),
   },
+  // Lead Finder: read a business's own website for the call notes (electron/finder.js)
+  finder: { inspect: url => ipcRenderer.invoke('finder:inspect', url) },
   saveInvoicePdf: (html, filename) => ipcRenderer.invoke('invoice:save-pdf', { html, filename }),
   // Outreach: open the WhatsApp chat with the message, with the niche's ad video on the clipboard
   outreach: {

@@ -1,0 +1,57 @@
+/* Lead Finder (Finder.js). Colours come from theme-jc.css. */
+.finder { display: grid; gap: 16px; }
+.fd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.fd-title { font-size: 24px; margin: 0 0 4px; color: var(--jc-ink-0); }
+.fd-sub { margin: 0; color: var(--jc-ink-2); max-width: 60ch; }
+.fd-src { display: flex; padding: 4px; gap: 2px; }
+.fd-src button { display: grid; text-align: left; padding: 7px 14px; border-radius: 8px; color: var(--jc-ink-2); background: none; border: 0; cursor: pointer; font-weight: 600; }
+.fd-src button small { font-weight: 400; font-size: 11.5px; color: var(--jc-ink-3); }
+.fd-src button.on small { color: var(--jc-gold); }
+.fd-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.fd-field { display: grid; gap: 6px; min-width: 200px; }
+.fd-field > span { font-size: 12.5px; color: var(--jc-ink-2); font-weight: 600; }
+.fd-grow { flex: 1; min-width: 240px; }
+.fd-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+.fd-kinds .chip { padding: 7px 14px; font-size: 13.5px; background: transparent; border: 1px solid var(--jc-line-hi); color: var(--jc-ink-1); cursor: pointer; }
+.fd-paste { width: 100%; margin-top: 14px; font-family: var(--jc-mono) !important; font-size: 13px; line-height: 1.6; }
+.fd-key { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: rgba(4, 10, 24, 0.35); border: 1px dashed var(--jc-line-hi); color: var(--jc-ink-2); }
+.fd-key p { margin: 0 0 10px; max-width: 80ch; line-height: 1.5; }
+.fd-key p:last-child { margin: 0; }
+.fd-go { display: flex; align-items: center; gap: 16px; margin-top: 18px; flex-wrap: wrap; }
+.fd-go .btn-primary { min-width: 180px; height: 42px; padding: 0 22px; border-radius: 10px; }
+.fd-err { color: var(--jc-bad); font-weight: 600; }
+
+.fd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-bottom: 14px; border-bottom: 1px solid var(--jc-line); margin-bottom: 6px; }
+.fd-check { display: inline-flex; gap: 8px; align-items: center; color: var(--jc-ink-1); cursor: pointer; font-size: 13.5px; }
+.fd-check input { width: 16px; height: 16px; }
+.fd-sort { width: auto; height: 36px; padding: 0 12px; line-height: 1.2; }
+.fd-spacer { flex: 1; }
+.fd-bar .btn { height: 36px; padding: 0 14px; }
+.fd-added { margin: 8px 0; color: var(--jc-good); font-weight: 600; }
+.fd-empty { color: var(--jc-ink-2); padding: 18px 0; }
+
+.fd-table { display: grid; }
+.fd-item { display: grid; grid-template-columns: 22px 46px minmax(0, 1fr) minmax(180px, 260px); gap: 14px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--jc-line); border-radius: 8px; transition: background 0.15s ease; }
+.fd-item:hover { background: rgba(244, 238, 226, 0.025); }
+.fd-item.sel { background: rgba(201, 165, 92, 0.07); }
+.fd-item.known { opacity: 0.55; }
+.fd-item input { width: 16px; height: 16px; }
+.fd-score { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-family: var(--jc-mono) !important; font-weight: 600; font-size: 14px; }
+.fd-score.shi { background: rgba(201, 165, 92, 0.18); color: var(--jc-gold-hi); box-shadow: 0 0 0 1px rgba(201, 165, 92, 0.4) inset; }
+.fd-score.smid { background: rgba(244, 238, 226, 0.06); color: var(--jc-ink-0); }
+.fd-score.slo { background: rgba(244, 238, 226, 0.03); color: var(--jc-ink-3); }
+.fd-main { display: grid; gap: 3px; min-width: 0; }
+.fd-main b { color: var(--jc-ink-0); font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-main > span { color: var(--jc-ink-2); font-size: 13px; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.fd-flags i, .cd-flags i { font-style: normal; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: rgba(244, 238, 226, 0.05); color: var(--jc-ink-1); border: 1px solid var(--jc-line); }
+.fd-contact { display: grid; gap: 3px; justify-items: end; text-align: right; min-width: 0; }
+.fd-contact b { color: var(--jc-ink-0); font-size: 14px; }
+.fd-contact a { color: var(--jc-gold-hi); font-size: 13px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.fd-contact a:hover { text-decoration: underline; }
+.fd-note { margin: 14px 0 0; font-size: 12px; color: var(--jc-ink-3); }
+
+@media (max-width: 760px) {
+  .fd-item { grid-template-columns: 22px 40px minmax(0, 1fr); }
+  .fd-contact { grid-column: 3; justify-items: start; text-align: left; }
+}

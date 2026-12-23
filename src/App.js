@@ -12,6 +12,8 @@ import { PARTS } from './runnerParts';
 import { Walk, WalkHome } from './WalkSection';
 import { VERSES, walkXP } from './walkRules';
 import Outreach, { SalesBar, outreachCfg, outreachXP, sentOn } from './Outreach';
+import Finder from './Finder';
+import CallDesk, { callsXP, CALLS_XP_HOW } from './CallDesk';
 import PriorityQueue, { buildQueue } from './PriorityQueue';
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
@@ -107,9 +109,9 @@ function Brief({ text, className = '' }) {
 }
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
-const LEAD_STATUSES = ['New','Contacted','Replied','Demo Sent','Negotiating','Paid','Flaked','Lost'];
+const LEAD_STATUSES = ['New','Contacted','Replied','Meeting','Demo Sent','Negotiating','Paid','Flaked','Lost'];
 const STATUS_COLOR = {
-  New:'#3a4860', Contacted:'#e63946', Replied:'#4fc3a1', 'Demo Sent':'#f0c060',
+  New:'#3a4860', Contacted:'#e63946', Replied:'#4fc3a1', Meeting:'#C9A55C', 'Demo Sent':'#f0c060',
   Negotiating:'#e8a030', Paid:'#1adb8a', Flaked:'#ff5a36', Lost:'#ff5a36'
 };
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -299,6 +301,8 @@ function xpLedger({ habits, leads, todos, todayStr, goals = [], journal = [], ti
   const wx = walkXP({ walk, since: walkSince, todayStr });
   row('Walk with God', 'walk', wx.plus, wx.minus, '+15 the Word read, +10 prayed, +3 each fruit of the Spirit, +5 each battle won; −20 each battle lost, −15 a day without the Word, −10 a day without prayer');
   const ox = outreachXP({ leads, settings, since, todayStr });
+  const cx = callsXP({ leads, settings, since, todayStr });
+  row('Calls', 'pipeline', cx.plus, cx.minus, CALLS_XP_HOW);
   row('Outreach', 'outreach', ox.plus, ox.minus, '+2 a business messaged, +1 a follow-up, +15 a reply; −10 a weekday under the daily target (Sunday is rest)');
   row('Habits', 'habits', hp, hm, '+10 a day done, −10 a day missed');
   net('Tasks', 'todos', calcTodoXP(todos, todayStr, since), '+5 a task done; −10 each one missed, −10 for a day under five');
@@ -1416,11 +1420,11 @@ function App() {
   const [tab, setTab] = useState('dashboard');
   // Pipeline, Outreach and JAXON are one Sales section now: Today, Deals, Finder.
   // Old links to 'outreach' or 'jaxon' land on the right tab.
-  const [salesTab, setSalesTab] = useState('today');
+  const [salesTab, setSalesTab] = useState('calls');
   const [dealOpen, setDealOpen] = useState(null);
   useEffect(() => {
     if (tab === 'outreach') { setSalesTab('today'); setTab('pipeline'); }
-    if (tab === 'jaxon') { setSalesTab('finder'); setTab('pipeline'); }
+    if (tab === 'jaxon') { setSalesTab('jaxon'); setTab('pipeline'); }
   }, [tab]);
   // Each section wears its own colours
   const theme = useMemo(() => applyTheme(tab), [tab]);
@@ -1581,7 +1585,7 @@ function App() {
   const openLeads   = useMemo(() => leads.filter(l => !['Paid','Flaked','Lost'].includes(l.status)), [leads]);
 
   useEffect(() => {
-    const SPLASH_MS = 4000;
+    const SPLASH_MS = 1200; // was 4000: the console waited 4 s on every launch
     let timerDone = false;
     let dataReady = false;
 
@@ -1589,7 +1593,7 @@ function App() {
       if (timerDone && dataReady) setLoading(false);
     };
 
-    // Hard 4-second minimum — always fires
+    // Short minimum so the splash never flashes — always fires
     const timer = setTimeout(() => {
       timerDone = true;
       tryDismiss();
@@ -2177,7 +2181,9 @@ function App() {
         {tab==='schedule' && <Schedule schedule={schedule} onToggleBlock={toggleBlock} onAdd={d=>add('schedule',d)} onUpdate={(id,d)=>update('schedule',id,d)} onDelete={id=>remove('schedule',id)}/>}
         {tab==='finance'  && <Finance ventures={ventures} debts={debts} onSaveDebt={d => { const { id, createdAt, ...data } = d; return id ? update('debts', id, data) : add('debts', data); }} onDeleteDebt={id => remove('debts', id)} finances={finances} leads={leads} budgets={budgets} level={level} onAdd={addFinance} onStartOver={startFinancesOver} invoices={invoices} invoiceApi={invoiceApi} onUpdate={(id,d)=>update('finances',id,d)} onDelete={id=>remove('finances',id)} onSetBudget={setBudget}/>}
         {tab==='goals'    && <Goals freshSince={freshDoc?.since || ''} goals={goals} finances={finances} leads={leads} timers={timers} todayStr={todayStr} onAdd={d=>add('goals',d)} onUpdate={(id,d)=>update('goals',id,d)} onDelete={id=>remove('goals',id)}/>}
-        {JAXON_ON && tab==='pipeline' && salesTab==='finder' && <JaxonDashboard leadSearches={leadSearches} queue={queue} logs={logs} briefings={briefings} todayStr={todayStr} onApprove={id=>update('jaxon_queue',id,{status:'approved'})} onReject={id=>update('jaxon_queue',id,{status:'rejected'})}/>}
+        {tab==='pipeline' && salesTab==='calls' && <CallDesk leads={leads} settings={settings} todayStr={todayStr} onUpdateLead={(id, d) => update('leads', id, d)} onAddBlock={d => add('schedule', d)} onOpenFinder={() => setSalesTab('finder')} onOpenDeal={id => { setDealOpen(id); setSalesTab('deals'); }}/>}
+        {tab==='pipeline' && salesTab==='finder' && <Finder leads={leads} todayStr={todayStr} inspect={DESKTOP?.finder?.inspect} onAddLeads={list => Promise.all(list.map(d => add('leads', d)))} onLogSearch={d => add('finder_searches', d)}/>}
+        {JAXON_ON && tab==='pipeline' && salesTab==='jaxon' && <JaxonDashboard leadSearches={leadSearches} queue={queue} logs={logs} briefings={briefings} todayStr={todayStr} onApprove={id=>update('jaxon_queue',id,{status:'approved'})} onReject={id=>update('jaxon_queue',id,{status:'rejected'})}/>}
         {tab==='ventures' && <Ventures rounds={serviceRounds.filter(r => r.date === todayStr)}
           onToggleRound={(ventureId, serviceId) => {
             const doc = serviceRounds.find(r => r.date === todayStr && r.ventureId === ventureId);
@@ -2780,8 +2786,10 @@ const STAGES = [
   // Odds are honest: most cold WhatsApp messages never get an answer, so a deal
   // only starts to count once the business has written back
   { id: 'New', label: 'New', odds: 0.03, jp: '新規' },
-  { id: 'Contacted', label: 'Messaged', odds: 0.05, jp: '接触' },
+  { id: 'Contacted', label: 'Contacted', odds: 0.05, jp: '接触' },
   { id: 'Replied', label: 'Replied', odds: 0.3, jp: '返信' },
+  // Booked from a cold call (CallDesk.js): a face-to-face meeting is set
+  { id: 'Meeting', label: 'Meeting', odds: 0.4, jp: '面談' },
   { id: 'Demo Sent', label: 'Proposal', odds: 0.5, jp: '提案' },
   { id: 'Negotiating', label: 'Negotiating', odds: 0.75, jp: '交渉' },
 ];

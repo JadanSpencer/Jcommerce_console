@@ -12,6 +12,8 @@ fixPath(); // Windows: git, node and firebase on PATH when started from the Star
 const venture = require('./venture');
 const live = require('./live');
 const backup = require('./backup');
+const finder = require('./finder');
+finder.register();
 
 const SCHEME = 'app';
 const BUILD_DIR = path.join(__dirname, '..', 'build');

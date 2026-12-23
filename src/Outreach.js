@@ -13,6 +13,7 @@ import { db } from './firebase';
 import './Outreach.css';
 import { isSunday, plus } from './walkRules';
 import { MOD, FILE_MGR } from './platformText';
+import { callCfg, callsOn } from './CallDesk';
 
 // Bump when the default messages change, so older saved copies stop overriding them
 export const MSG_VERSION = 2;
@@ -218,7 +219,7 @@ export default function Outreach({ leads = [], queue = [], settings = [], todayS
   };
 
   // Follow-ups due: messaged, no reply, step date reached, at most two nudges (day 3 and day 8)
-  const due = leads.filter(l => l.status === 'Contacted' && contacted(l) && l.nextActionDate && l.nextActionDate <= todayStr && (l.followUps || 0) < MAX_FOLLOWUPS)
+  const due = leads.filter(l => l.status === 'Contacted' && l.channel !== 'Call' && contacted(l) && l.nextActionDate && l.nextActionDate <= todayStr && (l.followUps || 0) < MAX_FOLLOWUPS)
     .sort((a, b) => a.nextActionDate.localeCompare(b.nextActionDate));
   const nudgedToday = leads.filter(l => (l.followUpDates || []).includes(todayStr)).length;
   const followMsg = l => fill((l.followUps || 0) === 0 ? cfg.follow1 : cfg.follow2, l, cfg, nicheOf(l, cfg));
@@ -313,7 +314,7 @@ export default function Outreach({ leads = [], queue = [], settings = [], todayS
           {!cur ? (
             <div className="or-empty">
               <p>No one left to message{niche !== 'all' ? ' in this niche' : ''}.</p>
-              <p className="or-small">JAXON finds new businesses every morning (Places search). Add leads by hand in Pipeline, or run a search in JAXON.</p>
+              <p className="or-small">Find businesses in Sales → Finder (free, by town), or add one by hand in Deals.</p>
             </div>
           ) : (<>
             <div className="or-who">
@@ -464,9 +465,11 @@ function OutreachSettings({ cfg, onSave }) {
 // The Sales section's tabs: Today (send and follow up), Deals (the board), Finder (JAXON)
 export function SalesBar({ tab, onTab, leads = [], queue = [], settings = [], todayStr, finder = true }) {
   const cfg = outreachCfg(settings);
-  const open = leads.filter(l => ['New', 'Contacted', 'Replied', 'Demo Sent', 'Negotiating'].includes(l.status)).length;
+  const open = leads.filter(l => ['New', 'Contacted', 'Replied', 'Meeting', 'Demo Sent', 'Negotiating'].includes(l.status)).length;
   const found = queue.filter(q => q.status === 'pending' && q.action === 'ADD_LEAD').length;
-  const tabs = [['today', 'Today', `${sentOn(leads, todayStr)}/${isSunday(todayStr) ? 0 : cfg.target}`], ['deals', 'Deals', open], ...(finder ? [['finder', 'Finder', found]] : [])];
+  const calls = callCfg(settings);
+  const tabs = [['calls', 'Calls', `${callsOn(leads, todayStr)}/${isSunday(todayStr) ? 0 : calls.target}`], ['finder', 'Finder', leads.filter(l => l.status === 'New').length],
+    ['today', 'WhatsApp', `${sentOn(leads, todayStr)}/${isSunday(todayStr) ? 0 : cfg.target}`], ['deals', 'Deals', open], ...(finder ? [['jaxon', 'JAXON', found]] : [])];
   return (
     <div className="sales-bar" role="tablist">
       {tabs.map(([id, label, n]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => onTab(id)}>{label}<span>{n}</span></button>)}
